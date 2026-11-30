@@ -42,9 +42,9 @@ def doc_xlsx(p):
 
 def khoi_gee(g, base):
     """Khối TRAM để dán vào mã GEE App (gee/GEE_App_CanhBao_LBD_DaNang.js), giữa hai dòng '// >>> TRAM' và '// <<< TRAM'."""
-    d = [[round(x['lon'], 4), round(x['lat'], 4)] + g['gauges'][x['id']] for x in base['gauges'] if x['id'] in g['gauges']]
+    d = [[round(x['lon'], 4), round(x['lat'], 4)] + (g['gauges'][x['id']] + [None])[:3] for x in base['gauges'] if x['id'] in g['gauges']]
     t = '%s %s/%s/%s' % (g['time'], g['date'][8:], g['date'][5:7], g['date'][:4])
-    return ("// >>> TRAM: mưa trạm 3 giờ. Mỗi trạm: [kinh độ, vĩ độ, mưa 24 giờ (mm), mưa 15 ngày trước đó (mm)]\n"
+    return ("// >>> TRAM: mưa trạm 3 giờ. Mỗi trạm: [kinh độ, vĩ độ, mưa 24 giờ (mm), mưa 15 ngày trước đó (mm), mưa 60 ngày (mm)]\n"
             "var TRAM = {t: '%s', d: %s};\n// <<< TRAM\n" % (t, json.dumps(d, separators=(',', ':'))))
 
 
@@ -103,7 +103,8 @@ def main():
         w = R[q][max(k - 7, 0):k + 1]
         if all(x is None for x in w): continue
         a = R[q][max(k - 127, 0):max(k - 7, 0)]
-        g[i] = [round(sum(x or 0 for x in w) / 10.0, 1), round(sum(x or 0 for x in a) / 10.0, 1)]
+        b60 = R[q][max(k - 479, 0):k + 1]      # mưa 60 ngày (480 thời đoạn 3 giờ) tính cả 24 giờ cuối
+        g[i] = [round(sum(x or 0 for x in w) / 10.0, 1), round(sum(x or 0 for x in a) / 10.0, 1), round(sum(x or 0 for x in b60) / 10.0, 1)]
     json.dump(dict(date=t.strftime('%Y-%m-%d'), time=t.strftime('%H:%M'), gauges=g),
               open(os.path.join(DOCS, 'gauges_latest.json'), 'w', encoding='utf-8'), separators=(',', ':'))
     gl = dict(date=t.strftime('%Y-%m-%d'), time=t.strftime('%H:%M'), gauges=g)

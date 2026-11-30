@@ -34,7 +34,7 @@ def ngay_vn(s):
 
 # ---------------------------------------------------------------- nguồn mưa
 def _open_meteo_gio():
-    """Mưa giờ của mô hình thời tiết (Open-Meteo) trên lưới 0,1°: 17 ngày trước và 6 ngày tới. Trả về (danh sách thời điểm, danh sách chuỗi mưa theo ô)."""
+    """Mưa giờ của mô hình thời tiết (Open-Meteo) trên lưới 0,1°: 61 ngày trước và 6 ngày tới. Trả về (danh sách thời điểm, danh sách chuỗi mưa theo ô)."""
     lats, lons = [], []
     for j in range(GRID['ny']):
         for i in range(GRID['nx']):
@@ -44,7 +44,7 @@ def _open_meteo_gio():
     for k in range(0, len(lats), 112):
         q = urllib.parse.urlencode({
             'latitude': ','.join(map(str, lats[k:k + 112])), 'longitude': ','.join(map(str, lons[k:k + 112])),
-            'hourly': 'precipitation', 'past_days': 17, 'forecast_days': 6, 'timezone': 'Asia/Bangkok'})
+            'hourly': 'precipitation', 'past_days': 61, 'forecast_days': 6, 'timezone': 'Asia/Bangkok'})
         with urllib.request.urlopen('https://api.open-meteo.com/v1/forecast?' + q, timeout=90) as r:
             js = json.loads(r.read().decode('utf-8'))
         if isinstance(js, dict):
@@ -59,16 +59,16 @@ def _open_meteo_gio():
 def mua_open_meteo(now):
     """Trả về (r24, a15) của 24 giờ vừa qua và ghi docs/forecast.json cho 5 ngày (hôm nay và 4 ngày tới, mỗi ngày kết thúc 19:00)."""
     times, chuoi = _open_meteo_gio()
-    r24 = []; a15 = []
+    r24 = []; a15 = []; a60 = []
     for v in chuoi:
-        a, b = tong_theo_gio(times, v, now); r24.append(a); a15.append(b)
+        a, b, c = tong_theo_gio(times, v, now); r24.append(a); a15.append(b); a60.append(c)
     days = []
     for k in range(5):
         end = (now + dt.timedelta(days=k)).replace(hour=19, minute=0, second=0, microsecond=0)
-        rr = []; aa = []
+        rr = []; aa = []; cc = []
         for v in chuoi:
-            a, b = tong_theo_gio(times, v, end); rr.append(a); aa.append(b)
-        days.append(dict(date=end.strftime('%Y-%m-%d'), offset=k, r24=rr, a15=aa))
+            a, b, c = tong_theo_gio(times, v, end); rr.append(a); aa.append(b); cc.append(c)
+        days.append(dict(date=end.strftime('%Y-%m-%d'), offset=k, r24=rr, a15=aa, a60=cc))
     # mưa từng giờ (phần mười mm) từ 20:00 hôm qua đến 19:00 ngày dự báo cuối, cho khung dự báo theo giờ trên trang
     tt = [dt.datetime.strptime(x, '%Y-%m-%dT%H:%M') for x in times]
     h0 = (now - dt.timedelta(days=2)).replace(hour=20, minute=0, second=0, microsecond=0, tzinfo=None)
@@ -78,7 +78,7 @@ def mua_open_meteo(now):
                r=[[0 if v[i] is None else int(round(v[i] * 10)) for v in chuoi] for i in idx]) if idx else None
     json.dump(dict(GRID, made=now.strftime('%Y-%m-%d %H:%M'), model='Open-Meteo best_match', days=days, hours=gio),
               open(os.path.join(DOCS, 'forecast.json'), 'w', encoding='utf-8'), separators=(',', ':'))
-    return r24, a15
+    return r24, a15, a60
 
 
 def tong_theo_gio(times, vals, now):
@@ -86,16 +86,19 @@ def tong_theo_gio(times, vals, now):
     end = now.replace(minute=0, second=0, microsecond=0, tzinfo=None)
     s24 = end - dt.timedelta(hours=24)
     s15 = s24 - dt.timedelta(days=15)
-    r24 = a15 = 0.0
+    s60 = end - dt.timedelta(days=60)      # mưa 60 ngày tính cả 24 giờ cuối
+    r24 = a15 = a60 = 0.0
     for t, v in zip(times, vals):
         if v is None:
             continue
         tt = dt.datetime.strptime(t, '%Y-%m-%dT%H:%M')
+        if s60 < tt <= end:
+            a60 += v
         if s24 < tt <= end:
             r24 += v
         elif s15 < tt <= s24:
             a15 += v
-    return round(r24, 1), round(a15, 1)
+    return round(r24, 1), round(a15, 1), round(a60, 1)
 
 
 def ee_init():
@@ -134,9 +137,10 @@ def mua_gee(ee, now):
     last = ee.Date(col.filterDate(t_now.advance(-10, 'day'), t_now.advance(1, 'day')).aggregate_max('system:time_start')).advance(1, 'hour')
     r24 = col.filterDate(last.advance(-24, 'hour'), last).sum().rename('r24')
     a15 = col.filterDate(last.advance(-16, 'day'), last.advance(-1, 'day')).sum().rename('a15')
-    v = _doc_luoi(ee, r24.addBands(a15), ['r24', 'a15'])
+    a60 = col.filterDate(last.advance(-60, 'day'), last).sum().rename('a60')
+    v = _doc_luoi(ee, r24.addBands(a15).addBands(a60), ['r24', 'a15', 'a60'])
     t_end = dt.datetime.fromtimestamp(last.millis().getInfo() / 1000, TZ)
-    return [round(x, 1) for x in v['r24']], [round(x, 1) for x in v['a15']], t_end
+    return [round(x, 1) for x in v['r24']], [round(x, 1) for x in v['a15']], t_end, [round(x, 1) for x in v['a60']]
 
 
 def mua_imerg(ee, now):
@@ -146,9 +150,10 @@ def mua_imerg(ee, now):
     last = ee.Date(col.filterDate(t_now.advance(-10, 'day'), t_now.advance(1, 'day')).aggregate_max('system:time_start')).advance(30, 'minute')
     r24 = col.filterDate(last.advance(-24, 'hour'), last).sum().multiply(0.5).rename('r24')
     a15 = col.filterDate(last.advance(-16, 'day'), last.advance(-1, 'day')).sum().multiply(0.5).rename('a15')
-    v = _doc_luoi(ee, r24.addBands(a15), ['r24', 'a15'])
+    a60 = col.filterDate(last.advance(-60, 'day'), last).sum().multiply(0.5).rename('a60')
+    v = _doc_luoi(ee, r24.addBands(a15).addBands(a60), ['r24', 'a15', 'a60'])
     t_end = dt.datetime.fromtimestamp(last.millis().getInfo() / 1000, TZ)
-    return [round(x, 1) for x in v['r24']], [round(x, 1) for x in v['a15']], t_end
+    return [round(x, 1) for x in v['r24']], [round(x, 1) for x in v['a15']], t_end, [round(x, 1) for x in v['a60']]
 
 
 def gee_ngay(ee, ngay):
@@ -226,7 +231,7 @@ def tinh(base, rain, nguong):
     S = rain.get('sat')
     lv = [0] * n; r24 = [0.0] * n; a15 = [0.0] * n; nsat = nod = 0
     for i in range(n):
-        sw = s1 = s2 = 0.0; k = 0
+        sw = s1 = s2 = s3 = 0.0; k = 0; a60 = None; co60 = True
         NK = C.get('nk', 8)
         for q in range(NK):
             if k >= 6:
@@ -236,8 +241,11 @@ def tinh(base, rain, nguong):
                 continue
             d = max(C['dn'][i * NK + q], 500); w = 1.0 / (d * d)
             sw += w; s1 += w * v[0]; s2 += w * v[1]; k += 1
+            if len(v) > 2 and v[2] is not None: s3 += w * v[2]
+            else: co60 = False
         if k:
             r24[i] = s1 / sw; a15[i] = s2 / sw
+            if co60: a60 = s3 / sw
         elif S:
             ii = int(math.floor((C['lon'][i] - S['x0']) / S['d'])); jj = int(math.floor((S['y0'] - C['lat'][i]) / S['d']))
             if not (0 <= ii < S['nx'] and 0 <= jj < S['ny']):
@@ -246,13 +254,18 @@ def tinh(base, rain, nguong):
             cf = 1.0 if S.get('cf') is False else (S['k'] if S.get('k') else (1.23 if z < 50 else (1.64 if z < 300 else 1.76)))
             ka = 1.0 if S.get('cf') is False else (S['k'] if S.get('k') else 1.15)
             r24[i] = S['r24'][jj * S['nx'] + ii] * cf; a15[i] = S['a15'][jj * S['nx'] + ii] * ka; nsat += 1
+            if S.get('a60'): a60 = S['a60'][jj * S['nx'] + ii] * ka
         else:
             lv[i] = -1; nod += 1; continue
-        if nguong < 0:      # ngưỡng mưa lũ bùn đá hiệu chỉnh: R24 + 0,5 x A15 >= 515 mm và R24 >= 150 mm
-            q = (r24[i] + 0.5 * a15[i]) / 515.0
-            if r24[i] < 150: q = min(q, 0.79)
+        if nguong < 0:
+            # Ngưỡng lũ bùn đá (bản 30/11/2026), ba điều kiện cùng lúc:
+            #   (1) mưa 60 ngày A60 >= 1400 mm; (2) R24 + 0,5 x A15 >= T, T = 515 mm (cấp nguy cơ 4, 5) hoặc 620 mm (cấp 1 đến 3); (3) R24 >= 170 mm.
+            # Thiếu (3) thì cao nhất là cấp 1; thiếu (1) thì cao nhất là cấp 2. Không có số liệu A60 thì bỏ qua điều kiện (1).
+            q = (r24[i] + 0.5 * a15[i]) / (515.0 if C['hz'][i] >= 4 else 620.0)
+            if r24[i] < 170: q = min(q, 0.79)
+            if a60 is not None and a60 < 1400: q = min(q, 0.99)
             m = 0 if q < 0.6 else (1 if q < 0.8 else (2 if q < 1 else 3))
-            lv[i] = 4 if (q >= 1 and (C['hz'][i] >= 4 or q >= 1.3)) else m
+            lv[i] = 4 if q >= 1.15 else m
             continue
         m = 0 if r24[i] < 100 else (1 if r24[i] < 200 else (2 if r24[i] < 400 else 3))
         if nguong > 0 and a15[i] >= nguong and r24[i] >= 50:
@@ -287,7 +300,7 @@ def tin_nhan(base, rain, lv, r24, nguong, nsat, url):
     if cnt[2]: L.append('Cấp 2, cảnh báo (%d khe): %s. %s.' % (cnt[2], ds(0), HANH_DONG[2]))
     if not (cnt[2] or cnt[3] or cnt[4]):
         L.append('Chưa có khe nào từ cấp 2 trở lên.' + (' Cấp 1, theo dõi: %d khe.' % cnt[1] if cnt[1] else ''))
-    L.append('Quy tắc: ' + ('ngưỡng mưa lũ bùn đá hiệu chỉnh từ 5 sự kiện, R24 + 0,5 × A15 ≥ 515 mm và R24 ≥ 150 mm' if nguong < 0 else 'cấp mưa 24 giờ, nâng một cấp khi mưa 15 ngày trước từ %d mm' % nguong if nguong else 'cấp mưa 24 giờ theo Quyết định 18/2021/QĐ-TTg') + '.')
+    L.append('Quy tắc: ' + ('ngưỡng mưa lũ bùn đá: mưa 60 ngày ≥ 1.400 mm, R24 + 0,5 × A15 ≥ 515 mm (lưu vực cấp nguy cơ 4, 5) hoặc 620 mm (cấp 1 đến 3), và R24 ≥ 170 mm' if nguong < 0 else 'cấp mưa 24 giờ, nâng một cấp khi mưa 15 ngày trước từ %d mm' % nguong if nguong else 'cấp mưa 24 giờ theo Quyết định 18/2021/QĐ-TTg') + '.')
     if url: L.append('Bản đồ: ' + url)
     L.append('Thông tin thử nghiệm phục vụ nghiên cứu, không thay bản tin chính thức của cơ quan khí tượng thủy văn và phòng chống thiên tai.')
     return '\n'.join(L), cnt, mx
@@ -344,12 +357,12 @@ def main():
         ee = ee_init()
         if ee:
             r = mua_gee(ee, now)
-            grid = dict(GRID, r24=r[0], a15=r[1], cf=True, name='vệ tinh GSMaP')
+            grid = dict(GRID, r24=r[0], a15=r[1], a60=r[3], cf=True, name='vệ tinh GSMaP')
             tre = (now - r[2]).total_seconds() / 3600.0
             if tre > float(os.environ.get('GSMAP_MAX_AGE_H', '36')):
                 ghi_chu.append('GSMaP trên GEE chậm %.0f giờ, chuyển sang IMERG' % tre)
                 r = mua_imerg(ee, now)
-                grid = dict(GRID, r24=r[0], a15=r[1], cf=True, k=1.22, name='vệ tinh IMERG')
+                grid = dict(GRID, r24=r[0], a15=r[1], a60=r[3], cf=True, k=1.22, name='vệ tinh IMERG')
                 ghi_chu.append('IMERG chậm %.0f giờ' % ((now - r[2]).total_seconds() / 3600.0))
             if not g: rain.update(date=r[2].strftime('%Y-%m-%d'), time=r[2].strftime('%H:%M'))
             try:      # bổ sung các ngày còn thiếu trong 20 ngày gần đây vào kho mưa vệ tinh theo ngày
@@ -361,9 +374,9 @@ def main():
     except Exception as e:
         ghi_chu.append('GEE lỗi: %s' % e)
     try:      # luôn làm mới tệp dự báo 5 ngày; chỉ dùng làm mưa hiện tại khi không có nguồn nào khác
-        a, b = mua_open_meteo(now)
+        a, b, c60 = mua_open_meteo(now)
         if grid is None:
-            grid = dict(GRID, r24=a, a15=b, cf=False, name='mô hình Open-Meteo')
+            grid = dict(GRID, r24=a, a15=b, a60=c60, cf=False, name='mô hình Open-Meteo')
     except Exception as e:
         ghi_chu.append('Open-Meteo lỗi: %s' % e)
     rain['sat'] = grid
