@@ -34,7 +34,7 @@ def ngay_vn(s):
 
 # ---------------------------------------------------------------- nguồn mưa
 def _open_meteo_gio():
-    """Mưa giờ của mô hình thời tiết (Open-Meteo) trên lưới 0,1°: 61 ngày trước và 6 ngày tới. Trả về (danh sách thời điểm, danh sách chuỗi mưa theo ô)."""
+    """Mưa giờ của mô hình thời tiết (Open-Meteo) trên lưới 0,1°: 17 ngày trước và 6 ngày tới. Trả về (danh sách thời điểm, danh sách chuỗi mưa theo ô)."""
     lats, lons = [], []
     for j in range(GRID['ny']):
         for i in range(GRID['nx']):
@@ -44,7 +44,7 @@ def _open_meteo_gio():
     for k in range(0, len(lats), 112):
         q = urllib.parse.urlencode({
             'latitude': ','.join(map(str, lats[k:k + 112])), 'longitude': ','.join(map(str, lons[k:k + 112])),
-            'hourly': 'precipitation', 'past_days': 61, 'forecast_days': 6, 'timezone': 'Asia/Bangkok'})
+            'hourly': 'precipitation', 'past_days': 17, 'forecast_days': 6, 'timezone': 'Asia/Bangkok'})
         with urllib.request.urlopen('https://api.open-meteo.com/v1/forecast?' + q, timeout=90) as r:
             js = json.loads(r.read().decode('utf-8'))
         if isinstance(js, dict):
@@ -56,18 +56,57 @@ def _open_meteo_gio():
     return times, chuoi
 
 
+def _open_meteo_60(now):
+    """Mưa ngày của 61 ngày trước trên lưới 0,1°, dùng cho mưa tích lũy 60 ngày. Chỉ gọi dịch vụ mỗi ngày một lần và lưu ở docs/om60.json
+    để không vượt hạn mức gọi miễn phí. Trả về {ngày: [mưa từng ô]} hoặc None khi không lấy được."""
+    p = os.path.join(DOCS, 'om60.json'); hom_nay = now.strftime('%Y-%m-%d')
+    try:
+        js = json.load(open(p, encoding='utf-8'))
+        if js.get('made') == hom_nay:
+            return js['days']
+    except Exception:
+        pass
+    try:
+        lats, lons = [], []
+        for j in range(GRID['ny']):
+            for i in range(GRID['nx']):
+                lats.append(round(GRID['y0'] - (j + 0.5) * GRID['d'], 3)); lons.append(round(GRID['x0'] + (i + 0.5) * GRID['d'], 3))
+        days = {}
+        for k in range(0, len(lats), 112):
+            q = urllib.parse.urlencode({
+                'latitude': ','.join(map(str, lats[k:k + 112])), 'longitude': ','.join(map(str, lons[k:k + 112])),
+                'daily': 'precipitation_sum', 'past_days': 61, 'forecast_days': 1, 'timezone': 'Asia/Bangkok'})
+            with urllib.request.urlopen('https://api.open-meteo.com/v1/forecast?' + q, timeout=90) as r:
+                js = json.loads(r.read().decode('utf-8'))
+            if isinstance(js, dict):
+                js = [js]
+            for loc in js:
+                for d, v in zip(loc['daily']['time'], loc['daily']['precipitation_sum']):
+                    days.setdefault(d, []).append(0 if v is None else round(v, 1))
+        if any(len(v) != len(lats) for v in days.values()):
+            return None
+        json.dump(dict(made=hom_nay, days=days), open(p, 'w', encoding='utf-8'), separators=(',', ':'))
+        return days
+    except Exception:
+        return None
+
+
 def mua_open_meteo(now):
     """Trả về (r24, a15) của 24 giờ vừa qua và ghi docs/forecast.json cho 5 ngày (hôm nay và 4 ngày tới, mỗi ngày kết thúc 19:00)."""
     times, chuoi = _open_meteo_gio()
+    d60 = _open_meteo_60(now); t_dau = times[0][:10]
+    def them(q, end):      # mưa các ngày trước chuỗi giờ, trong phạm vi 60 ngày tính đến end
+        lo = (end - dt.timedelta(days=60)).strftime('%Y-%m-%d')
+        return sum(v[q] for d, v in d60.items() if lo < d < t_dau)
     r24 = []; a15 = []; a60 = []
-    for v in chuoi:
-        a, b, c = tong_theo_gio(times, v, now); r24.append(a); a15.append(b); a60.append(c)
+    for q, v in enumerate(chuoi):
+        a, b, c = tong_theo_gio(times, v, now); c = round(c + them(q, now), 1) if d60 else None; r24.append(a); a15.append(b); a60.append(c)
     days = []
     for k in range(5):
         end = (now + dt.timedelta(days=k)).replace(hour=19, minute=0, second=0, microsecond=0)
         rr = []; aa = []; cc = []
-        for v in chuoi:
-            a, b, c = tong_theo_gio(times, v, end); rr.append(a); aa.append(b); cc.append(c)
+        for q, v in enumerate(chuoi):
+            a, b, c = tong_theo_gio(times, v, end); c = round(c + them(q, end), 1) if d60 else None; rr.append(a); aa.append(b); cc.append(c)
         days.append(dict(date=end.strftime('%Y-%m-%d'), offset=k, r24=rr, a15=aa, a60=cc))
     # mưa từng giờ (phần mười mm) từ 20:00 hôm qua đến 19:00 ngày dự báo cuối, cho khung dự báo theo giờ trên trang
     tt = [dt.datetime.strptime(x, '%Y-%m-%dT%H:%M') for x in times]
@@ -78,7 +117,7 @@ def mua_open_meteo(now):
                r=[[0 if v[i] is None else int(round(v[i] * 10)) for v in chuoi] for i in idx]) if idx else None
     json.dump(dict(GRID, made=now.strftime('%Y-%m-%d %H:%M'), model='Open-Meteo best_match', days=days, hours=gio),
               open(os.path.join(DOCS, 'forecast.json'), 'w', encoding='utf-8'), separators=(',', ':'))
-    return r24, a15, a60
+    return r24, a15, (a60 if d60 else None)
 
 
 def tong_theo_gio(times, vals, now):
@@ -377,6 +416,7 @@ def main():
         a, b, c60 = mua_open_meteo(now)
         if grid is None:
             grid = dict(GRID, r24=a, a15=b, a60=c60, cf=False, name='mô hình Open-Meteo')
+            if c60 is None: ghi_chu.append('Chưa có mưa 60 ngày của mô hình, bỏ qua điều kiện mưa 60 ngày')
     except Exception as e:
         ghi_chu.append('Open-Meteo lỗi: %s' % e)
     rain['sat'] = grid
