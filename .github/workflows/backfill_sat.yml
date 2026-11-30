@@ -1,0 +1,41 @@
+name: Lấy mưa vệ tinh quá khứ
+
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: 'Ngày bắt đầu (YYYY-MM-DD)'
+        default: '2021-01-01'
+      end:
+        description: 'Ngày kết thúc (YYYY-MM-DD)'
+        default: '2026-11-25'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: canhbao
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --quiet earthengine-api
+      - name: Lấy mưa GSMaP theo ngày
+        env:
+          EE_SERVICE_ACCOUNT_KEY: ${{ secrets.EE_SERVICE_ACCOUNT_KEY }}
+          EE_PROJECT: ${{ vars.EE_PROJECT }}
+        run: python scripts/backfill_sat.py "${{ github.event.inputs.start }}" "${{ github.event.inputs.end }}"
+      - name: Lưu vào trang
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/sat
+          git diff --cached --quiet || git commit -m "Bổ sung mưa vệ tinh theo ngày"
+          git push

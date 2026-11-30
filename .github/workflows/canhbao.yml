@@ -1,0 +1,81 @@
+name: Cập nhật cảnh báo lũ bùn đá
+
+on:
+  schedule:
+    - cron: '17 * * * *'        # mỗi giờ, phút 17. GSMaP gần thời gian thực có độ trễ vài giờ
+  push:
+    branches: [main]
+    paths: ['mua_tram/**']   # có tệp mưa trạm mới thì tính lại ngay
+  workflow_dispatch:
+    inputs:
+      force_send:
+        description: 'Gửi Zalo kể cả khi chưa đạt mức gửi (true/false)'
+        default: 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: canhbao
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    outputs:
+      send: ${{ steps.calc.outputs.send }}
+      max_level: ${{ steps.calc.outputs.max_level }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Cài earthengine-api (chỉ khi có khóa GEE)
+        env:
+          EE_KEY: ${{ secrets.EE_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -n "$EE_KEY" ]; then pip install --quiet earthengine-api; fi
+      - name: Nạp mưa trạm 3 giờ (thư mục mua_tram)
+        run: |
+          pip install --quiet openpyxl
+          python scripts/nap_mua_tram.py
+      - name: Tính cấp cảnh báo
+        id: calc
+        env:
+          EE_SERVICE_ACCOUNT_KEY: ${{ secrets.EE_SERVICE_ACCOUNT_KEY }}
+          EE_PROJECT: ${{ vars.EE_PROJECT }}
+          A15_THRESHOLD: ${{ vars.A15_THRESHOLD }}
+          ALERT_MIN_LEVEL: ${{ vars.ALERT_MIN_LEVEL }}
+          MAP_URL: ${{ vars.MAP_URL }}
+        run: python scripts/update.py
+      - name: Lưu số liệu mới vào trang
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gee docs/rain.json docs/status.json docs/st3h.json docs/hist.json docs/gauges_latest.json docs/sat docs/forecast.json docs/data
+          git diff --cached --quiet || git commit -m "Cập nhật mưa và cấp cảnh báo"
+          git push
+      - uses: actions/upload-artifact@v4
+        with:
+          name: message
+          path: out/message.txt
+
+  send:
+    needs: update
+    if: needs.update.outputs.send == 'true' || github.event.inputs.force_send == 'true'
+    runs-on: ubuntu-latest
+    environment: zalo        # đặt "Required reviewers" cho môi trường này nếu muốn duyệt tay trước khi gửi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: message
+          path: out
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Gửi Zalo
+        env:
+          ZALO_BOT_TOKEN: ${{ secrets.ZALO_BOT_TOKEN }}
+          ZALO_CHAT_ID: ${{ secrets.ZALO_CHAT_ID }}
+        run: python scripts/send_zalo.py
