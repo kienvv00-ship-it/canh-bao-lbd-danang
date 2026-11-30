@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>WebGIS lũ bùn đá Vũ Văn Kiên</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: ứng dụng bản đồ một màn hình. Thanh tiêu đề tối chứa bốn thẻ; bảng thông tin bên trái; bản đồ chiếm phần còn lại, điều khiển nổi trên bản đồ, thanh thời gian ở đáy bản đồ; bảng chi tiết nằm bên dưới. Điện thoại: bản đồ trước, bảng thông tin sau. */
+:root{
+  --bg:#eef1f0; --panel:#ffffff; --ink:#17211f; --muted:#5d6b68; --line:#d5dcda; --accent:#0f5f6b; --soft:#e9f0ef;
+  --top:#0e3b43; --topink:#f2f7f7; --topmuted:#a9c4c7; --glass:rgba(255,255,255,.94);
+  --sea:#d6e3e7; --land:#eef0ea; --bound:#6f7b78; --bar:#2b66b3; --bar2:#b5d4ee;
+  --lv0:#3f9b5a; --lv1:#f2d43a; --lv2:#f08a2c; --lv3:#c5281c; --lv4:#6e0f1c; --nodata:#b9c0be;
+  --hz1:#3b7dd8; --hz2:#7cc142; --hz3:#f4e23b; --hz4:#f39a2d; --hz5:#d7261e;
+  --font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0d1312; --panel:#18211f; --ink:#e7eeec; --muted:#9aa8a5; --line:#2c3836; --accent:#5cc3d1; --soft:#1f2b29;
+  --top:#0a252b; --topink:#e7eeec; --topmuted:#8fa9ac; --glass:rgba(24,33,31,.94);
+  --sea:#0d1a1e; --land:#222c2a; --bound:#8d9a97; --nodata:#4a5553; --bar:#6aa6dc; --bar2:#274a6e; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0d1312; --panel:#18211f; --ink:#e7eeec; --muted:#9aa8a5; --line:#2c3836; --accent:#5cc3d1; --soft:#1f2b29;
+  --top:#0a252b; --topink:#e7eeec; --topmuted:#8fa9ac; --glass:rgba(24,33,31,.94);
+  --sea:#0d1a1e; --land:#222c2a; --bound:#8d9a97; --nodata:#4a5553; --bar:#6aa6dc; --bar2:#274a6e; color-scheme:dark }
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45}
+h1{font-size:18px;font-weight:700;margin:0;text-wrap:balance}
+h2{font-size:14px;font-weight:600;margin:0}
+h3{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:12px 0 0}
+select,button,input[type=date]{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;max-width:100%}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+select:focus-visible,button:focus-visible,canvas:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{font-size:12px;color:var(--muted);margin:0}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.field label,.lab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.status{color:var(--muted);font-size:12.5px}
+.status b{color:var(--ink);font-weight:600}
+/* màn hình đầu: tiêu đề + bảng bên + bản đồ */
+.first{height:100vh;height:100dvh;min-height:620px;max-height:1200px;display:flex;flex-direction:column}
+.top{background:var(--top);color:var(--topink);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.brand{min-width:0}
+.brand p{margin:0;font-size:12px;color:var(--topmuted)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.tabs button{border:1px solid transparent;border-radius:18px;padding:6px 14px;font-weight:600;color:var(--topink);background:transparent}
+.tabs button:hover{border-color:var(--topmuted)}
+.tabs button[aria-selected="true"]{background:var(--topink);color:var(--top)}
+.toplv{display:inline-flex;align-items:center;gap:6px;border-radius:18px;padding:5px 12px;font-weight:700;font-size:13px;background:var(--c);color:#fff;margin-left:6px}
+.toplv.dark{color:#17211f}
+.shell{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
+.side{min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:10px;background:var(--bg);border-right:1px solid var(--line)}
+.mapbox{min-width:0;min-height:0;position:relative;background:var(--sea)}
+.mapwrap{position:absolute;inset:0;overflow:hidden}
+.mapbox.full{position:fixed;inset:0;z-index:40}
+canvas#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.maptl{position:absolute;left:10px;top:10px;display:flex;gap:6px;align-items:flex-start;z-index:3;max-width:calc(100% - 70px);flex-wrap:wrap}
+.maptl button,.maptl select{box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.laybtn{font-weight:600}
+#selGo{max-width:210px}
+.laypanel{position:absolute;left:10px;top:52px;z-index:4;padding:10px;display:flex;flex-direction:column;gap:6px;width:min(290px,calc(100% - 70px));max-height:calc(100% - 130px);overflow:auto;font-size:13px}
+.laypanel label.ck{display:flex;gap:6px;align-items:flex-start}
+.laypanel input{margin-top:3px;accent-color:var(--accent)}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px;z-index:3}
+.zoom button{width:36px;height:36px;padding:0;font-size:18px;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.mapbottom{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:2}
+.mapbottom>*{pointer-events:auto}
+.mbrow{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none}
+.mbrow>*{pointer-events:auto}
+.legbox{padding:6px 10px;max-width:min(250px,60%);font-size:12px}
+.legbox summary{cursor:pointer;font-weight:600;font-size:12px}
+.legend{display:flex;flex-direction:column;gap:2px;color:var(--muted);margin-top:4px;max-height:34vh;overflow:auto}
+.legend span{display:flex;align-items:center;gap:6px}
+.sw{width:14px;height:10px;border-radius:2px;display:inline-block;border:1px solid var(--line);flex:none}
+.scale{display:flex;flex-direction:column;align-items:flex-start;gap:1px;font-size:11px;font-weight:600;color:var(--ink);margin-top:6px}
+.scale i{display:block;height:6px;border:2px solid var(--ink);border-top:none}
+.mapinfo{max-width:min(340px,50%);padding:6px 10px;font-size:12.5px}
+.mapinfo b{font-weight:600}
+.timebar{display:flex;flex-direction:column;gap:6px;padding:8px 10px}
+.tbrow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.timebar .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.timebar input[type=range]{width:min(340px,52vw);accent-color:var(--accent)}
+.timebar .now{font-weight:600;font-variant-numeric:tabular-nums}
+#selEv{max-width:230px}
+.gridmsg{font-size:12.5px;color:var(--muted);margin:0}
+.gridmsg b{color:var(--ink);font-weight:600}
+/* bảng bên */
+.alert{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.alv{background:var(--c);color:#fff;padding:10px 14px;display:flex;align-items:baseline;gap:10px}
+.alv.dark{color:#17211f}
+.alv .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.alv .n{font-size:32px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.alv .t{font-size:15px;font-weight:600}
+.afacts{padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.what{font-size:13.5px;font-weight:600}
+.lvbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.lvc{border-top:5px solid var(--c);background:var(--soft);border-radius:4px;padding:3px 4px;min-width:0;text-align:center}
+.lvc .n{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.lvc .t{font-size:11px;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.opts{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.opts summary{cursor:pointer;font-size:13px;font-weight:600}
+.opts .sum{font-size:12px;color:var(--muted);margin:4px 0 0}
+.opts .controls{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.kv{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:3px 12px;margin:6px 0 0;font-size:13px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-variant-numeric:tabular-nums;font-weight:500}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;background:var(--c)}
+.pill.dark{color:#17211f}
+.selhead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:8px}
+.selhead .nm{font-size:16px;font-weight:700}
+.meter{position:relative;height:14px;border-radius:7px;background:var(--soft);margin:8px 0 16px;border:1px solid var(--line)}
+.meter .f{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--c)}
+.meter .m{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.meter .m span{position:absolute;top:17px;left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--muted);white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}
+th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+table.lvt td{vertical-align:top}
+tr.go{cursor:pointer}
+tr.go:hover td{background:var(--soft)}
+.scroll{max-height:320px;overflow:auto}
+.fcwrap{overflow-x:auto}
+table.fc th.day{cursor:pointer;text-align:center;white-space:nowrap}
+table.fc th.day.on{outline:2px solid var(--accent);outline-offset:-2px}
+table.fc td.c{text-align:center;font-variant-numeric:tabular-nums;font-weight:600;color:#fff;min-width:64px}
+table.fc td.c.l0{background:var(--lv0)}table.fc td.c.l1{background:var(--lv1);color:#17211f}table.fc td.c.l2{background:var(--lv2);color:#17211f}table.fc td.c.l3{background:var(--lv3)}table.fc td.c.l4{background:var(--lv4)}
+table.fc td.c small{font-weight:400;display:block;font-size:11px}
+.days{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.dayb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;align-items:center;text-align:left;border-left:8px solid var(--c);padding:6px 10px}
+.dayb[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px;background:var(--soft)}
+.dayb .d{font-weight:700}
+.dayb .l{font-weight:600}
+.dayb .s{grid-column:1/-1;font-size:12px;color:var(--muted)}
+button.see{padding:3px 8px;font-size:12px;white-space:nowrap}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+textarea{width:100%;box-sizing:border-box;min-height:190px;font:13px/1.45 var(--font);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical;margin-top:8px}
+.note{color:var(--muted);font-size:12.5px;max-width:80ch}
+.note p{margin:0 0 6px}
+.empty{color:var(--muted);font-size:13px;margin:8px 0 0}
+.wrap{max-width:1440px;margin:0 auto;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+.wrap h2{font-size:15px}
+.below{display:flex;flex-direction:column;gap:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.chart{width:100%;overflow-x:auto;margin-top:8px}
+.chart svg{display:block;width:100%;min-width:560px;height:auto}
+.chart text{font:11px var(--font);fill:var(--muted)}
+.chart .ax{stroke:var(--line);stroke-width:1}
+.chart .mx{fill:var(--bar2)}
+.chart .mn{fill:var(--bar)}
+.chart .on .mx{stroke:var(--ink);stroke-width:1.5}
+.chart g.b{cursor:pointer}
+.chart .ref{stroke:var(--lv3);stroke-width:1.2;stroke-dasharray:5 4}
+.chart .reft{fill:var(--lv3);font-weight:600}
+@media (max-width:900px){
+  .first{height:auto;max-height:none;min-height:0}
+  .shell{display:flex;flex-direction:column}
+  .mapbox{order:1;height:74vh;min-height:420px}
+  .mapbox.full{height:auto}
+  .side{order:2;overflow:visible;border-right:none;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .tabs button{padding:6px 10px}
+  h1{font-size:16px}
+  #selGo{max-width:150px}
+  .mapinfo{display:none}
+}
+</style>
+
+<div class="first">
+  <header class="top">
+    <div class="brand">
+      <h1>WebGIS cảnh báo lũ bùn đá theo khe suối, thành phố Đà Nẵng</h1>
+      <p>Nghiên cứu sinh Vũ Văn Kiên, Trường Đại học Thủy lợi</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Nội dung">
+      <button role="tab" id="tab-canh-bao" data-tab="canh-bao" aria-selected="true">Cảnh báo hiện tại</button>
+      <button role="tab" id="tab-du-bao" data-tab="du-bao" aria-selected="false">Dự báo 5 ngày</button>
+      <button role="tab" id="tab-mua-ve-tinh" data-tab="mua-ve-tinh" aria-selected="false">Mưa vệ tinh</button>
+      <button role="tab" id="tab-kiem-dinh" data-tab="kiem-dinh" aria-selected="false">Kiểm định</button>
+      <span class="toplv" id="topLv" style="--c:var(--nodata)">Đang nạp</span>
+    </nav>
+  </header>
+
+  <div class="shell">
+    <aside class="side">
+      <section class="alert" id="alert" aria-live="polite">
+        <div class="alv" id="alv" style="--c:var(--nodata)"><span class="k">Cấp cao nhất</span><span class="n">–</span><span class="t">Đang nạp</span></div>
+        <div class="afacts">
+          <div class="what" id="what">Đang nạp dữ liệu…</div>
+          <div class="lvbar" id="tiles"></div>
+          <div class="status" id="status"></div>
+        </div>
+      </section>
+
+      <div class="card tabp" data-tab="du-bao">
+        <h2>Chọn ngày dự báo</h2>
+        <div class="days" id="fcDays"><p class="empty">Đang nạp mưa dự báo…</p></div>
+      </div>
+      <div class="card tabp" data-tab="mua-ve-tinh">
+        <h2>Lượng mưa vệ tinh</h2>
+        <p class="hint" style="margin-top:6px">Chọn trận lũ bùn đá, ngày và thời đoạn mưa ở thanh thời gian dưới bản đồ.</p>
+        <dl class="kv" id="satStats"></dl>
+        <div class="row"><button id="satNow">Về ngày vệ tinh mới nhất</button></div>
+      </div>
+      <div class="card tabp" data-tab="kiem-dinh">
+        <h2>Xem lại trận lũ bùn đá đã xảy ra</h2>
+        <p class="hint" style="margin-top:6px">Chọn trận ở thanh thời gian dưới bản đồ hoặc nhập một ngày bất kỳ. Nút "Chạy theo ngày" cho xem diễn biến các ngày sau đó. Mưa trạm theo ngày có từ 01/01/2021; từ 02/2026 có mưa trạm 3 giờ nên chọn được giờ kết thúc cửa sổ 24 giờ. Mưa vệ tinh GSMaP có từ 01/09/2020.</p>
+      </div>
+      <div class="card"><h2 id="selTitle">Khe suối đang chọn</h2><div id="info"><p class="empty">Bấm vào một khe hoặc một xã, phường trên bản đồ để xem lượng mưa, cấp nguy cơ và cấp cảnh báo.</p></div></div>
+      <div class="card tabp" data-tab="canh-bao kiem-dinh mua-ve-tinh"><h2>Xã, phường có khe từ cấp 2 trở lên</h2><div class="scroll" id="communes"></div></div>
+      <details class="opts" id="opts">
+        <summary>Tùy chọn tính toán</summary>
+        <p class="sum" id="optSum"></p>
+        <div class="controls">
+          <div class="field"><label for="selRule">Ngưỡng mưa</label>
+            <select id="selRule">
+              <option value="lbd">Ngưỡng mưa lũ bùn đá hiệu chỉnh: R24 + 0,5 × A15 ≥ 515 mm và R24 ≥ 150 mm</option>
+              <option value="0">Tham khảo: cấp mưa 24 giờ theo QĐ 18/2021 (100 / 200 / 400 mm)</option>
+              <option value="700">Tham khảo: QĐ 18/2021, nâng một cấp khi mưa 15 ngày trước ≥ 700 mm</option>
+              <option value="500">Tham khảo: QĐ 18/2021, nâng một cấp khi mưa 15 ngày trước ≥ 500 mm</option>
+            </select></div>
+          <div class="field"><label for="selSrc">Nguồn mưa (thẻ cảnh báo, kiểm định)</label>
+            <select id="selSrc">
+              <option value="mix">Mưa trạm, vệ tinh bù khe thiếu trạm</option>
+              <option value="sat">Chỉ mưa vệ tinh</option>
+              <option value="gauge">Chỉ mưa trạm</option>
+            </select></div>
+          <div class="field" hidden><label for="selData">Số liệu mưa</label><select id="selData"></select></div>
+        </div>
+      </details>
+    </aside>
+
+    <div class="mapbox" id="mapbox">
+      <div class="mapwrap" id="mapwrap">
+        <canvas id="map" tabindex="0" aria-label="Bản đồ cấp cảnh báo theo khe suối"></canvas>
+        <div class="maptl">
+          <button id="btnLayers" class="laybtn" aria-expanded="false" aria-controls="layerPanel">Lớp bản đồ</button>
+          <select id="selGo" aria-label="Đi tới xã, phường"><option value="">Đi tới xã, phường…</option></select>
+        </div>
+        <div id="layerPanel" class="laypanel glass" hidden>
+          <div class="field"><label for="selLayer">Tô màu theo</label>
+            <select id="selLayer">
+              <option value="warn">Cấp cảnh báo</option>
+              <option value="hz">Cấp nguy cơ của khe (cố định)</option>
+              <option value="rain">Mưa 24 giờ tại khe</option>
+              <option value="a15">Mưa 15 ngày trước tại khe</option>
+              <option value="grid">Bản đồ mưa dạng lưới (vệ tinh, mô hình)</option>
+              <option value="none">Không tô màu</option>
+            </select></div>
+          <div class="field"><label for="selView">Hình thức hiển thị</label>
+            <select id="selView">
+              <option value="both">Nền xã, phường và khe suối</option>
+              <option value="xa">Chỉ theo xã, phường</option>
+              <option value="khe">Chỉ khe suối</option>
+            </select></div>
+          <span class="lab" style="margin-top:4px">Lớp phủ</span>
+          <label class="ck"><input type="checkbox" id="ovBound" checked> Ranh xã, phường</label>
+          <label class="ck"><input type="checkbox" id="ovLabel" checked> Tên xã, phường (khi phóng to)</label>
+          <label class="ck"><input type="checkbox" id="ovEdge" checked> Viền từng khe (khi phóng to)</label>
+          <label class="ck"><input type="checkbox" id="ovGauge" checked> Trạm đo mưa</label>
+          <label class="ck"><input type="checkbox" id="ovOutlet" checked> Cửa khe cấp 3, cấp 4</label>
+          <label class="ck"><input type="checkbox" id="ovDf"> Vị trí lũ bùn đá kiểm định (28)</label>
+          <label class="ck"><input type="checkbox" id="ovZone"> Vùng ảnh hưởng dự báo ở hạ lưu cửa khe</label>
+          <label class="ck"><input type="checkbox" id="ovLs"> Vị trí sạt lở huấn luyện (1.221)</label>
+        </div>
+        <div class="zoom"><button id="zin" aria-label="Phóng to">+</button><button id="zout" aria-label="Thu nhỏ">−</button><button id="zfit" aria-label="Xem toàn thành phố" title="Xem toàn thành phố">⌂</button><button id="zfull" aria-label="Mở rộng bản đồ toàn màn hình" aria-pressed="false" title="Mở rộng bản đồ">⤢</button></div>
+        <div class="mapbottom">
+          <div class="mbrow">
+            <details class="legbox glass" id="legbox" open><summary>Chú giải</summary><div class="legend" id="legend"></div><div class="scale" id="scale"><span></span><i></i></div></details>
+            <div class="mapinfo glass" id="mapInfo" hidden></div>
+          </div>
+          <div class="timebar glass" id="timebar" hidden>
+            <div class="tbrow">
+              <div class="grp tabp" data-tab="mua-ve-tinh kiem-dinh">
+                <select id="selEv" aria-label="Trận lũ bùn đá đã xảy ra"><option value="">Chọn trận lũ bùn đá…</option></select>
+                <button id="tPrev" aria-label="Lùi một ngày">◀</button>
+                <input type="date" id="inDate" min="2020-09-01" aria-label="Ngày xem">
+                <select id="selHour" aria-label="Giờ kết thúc cửa sổ 24 giờ (số liệu trạm 3 giờ, từ 02/2026)" title="Giờ kết thúc cửa sổ 24 giờ; chỉ có với số liệu trạm 3 giờ từ 02/2026"><option value="1">01 giờ</option><option value="4">04 giờ</option><option value="7">07 giờ</option><option value="10">10 giờ</option><option value="13">13 giờ</option><option value="16">16 giờ</option><option value="19" selected>19 giờ</option><option value="22">22 giờ</option></select>
+                <button id="tNext" aria-label="Tiến một ngày">▶</button>
+                <button id="tPlay" aria-pressed="false">Chạy theo ngày</button>
+              </div>
+              <div class="grp tabp" data-tab="du-bao">
+                <input type="range" id="inHour" min="0" max="0" step="1" value="0" aria-label="Giờ dự báo">
+                <span class="now" id="hourLab"></span>
+                <button id="hPlay" aria-pressed="false">Chạy theo giờ</button>
+              </div>
+              <div class="grp" id="fPer" hidden>
+                <select id="selPer" aria-label="Thời đoạn mưa">
+                  <option value="h1">Mưa 1 giờ</option>
+                  <option value="h3">Mưa 3 giờ</option>
+                  <option value="h6">Mưa 6 giờ</option>
+                  <option value="d1" selected>Mưa ngày (24 giờ)</option>
+                  <option value="d3">Mưa 3 ngày</option>
+                  <option value="d7">Mưa tuần (7 ngày)</option>
+                  <option value="d15">Mưa 15 ngày</option>
+                  <option value="d30">Mưa tháng (30 ngày)</option>
+                </select>
+              </div>
+            </div>
+            <p class="gridmsg" id="dateMsg" hidden></p>
+            <p class="gridmsg" id="gridMsg" hidden></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="below tabp" data-tab="canh-bao">
+    <div class="two">
+      <div class="card">
+        <h2>Khuyến cáo hành động theo cấp cảnh báo</h2>
+        <table class="lvt"><thead><tr><th>Cấp</th><th>Tên</th><th>Điều kiện (q là tỷ số so với ngưỡng)</th><th>Hành động</th></tr></thead><tbody>
+          <tr><td><span class="pill" style="--c:var(--lv4)">4</span></td><td>Rất nguy hiểm</td><td>q ≥ 1 ở khe nguy cơ cao, rất cao; hoặc q ≥ 1,3 ở khe bất kỳ</td><td>Sơ tán bắt buộc, cấm lưu thông qua vùng ảnh hưởng của khe.</td></tr>
+          <tr><td><span class="pill" style="--c:var(--lv3)">3</span></td><td>Nguy hiểm</td><td>q ≥ 1 và mưa 24 giờ ≥ 150 mm</td><td>Sơ tán dân trong vùng ảnh hưởng; không qua lại cửa khe, ngầm tràn.</td></tr>
+          <tr><td><span class="pill" style="--c:var(--lv2)">2</span></td><td>Cảnh báo</td><td>0,8 ≤ q &lt; 1</td><td>Kiểm tra khe, sẵn sàng sơ tán; theo dõi mưa từng giờ.</td></tr>
+          <tr><td><span class="pill dark" style="--c:var(--lv1)">1</span></td><td>Theo dõi</td><td>0,6 ≤ q &lt; 0,8; hoặc q ≥ 0,8 nhưng mưa 24 giờ dưới 150 mm</td><td>Cập nhật mưa, thông tin cho thôn bản.</td></tr>
+          <tr><td><span class="pill" style="--c:var(--lv0)">0</span></td><td>Không cảnh báo</td><td>q &lt; 0,6</td><td>Hoạt động bình thường.</td></tr>
+        </tbody></table>
+      </div>
+      <div class="card">
+        <h2>Tin nhắn Zalo soạn sẵn</h2>
+        <textarea id="msg" aria-label="Nội dung tin nhắn"></textarea>
+        <div class="row"><button id="copy">Sao chép tin nhắn</button><span class="status" id="copied"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="below tabp" data-tab="du-bao">
+    <div class="card" id="fcCard">
+      <h2>Cấp cảnh báo dự báo theo xã, phường và theo ngày</h2>
+      <p class="hint" id="fcNote" style="margin-top:6px">Đang nạp mưa dự báo…</p>
+      <div class="fcwrap"><table class="fc" id="fcTable"></table></div>
+    </div>
+  </div>
+
+  <div class="below tabp" data-tab="mua-ve-tinh">
+    <div class="card">
+      <h2>Mưa 24 giờ tại cửa khe trong 30 ngày</h2>
+      <p class="hint" style="margin-top:6px">Cột nhạt: giá trị lớn nhất trong 9.238 khe. Cột đậm: trung bình các khe. Số liệu GSMaP đã nhân hệ số theo cao độ. Bấm vào một cột để xem ngày đó trên bản đồ.</p>
+      <div class="chart" id="satChart"></div>
+    </div>
+    <div class="card">
+      <h2>Nguồn mưa dạng lưới đang dùng</h2>
+      <div class="fcwrap"><table><thead><tr><th>Nguồn</th><th>Dùng cho</th><th>Ô lưới</th><th>Độ trễ trên Earth Engine (đo ngày 25/11/2026)</th><th>Hệ số khi dùng</th></tr></thead><tbody>
+        <tr><td>GSMaP v8 hiệu chỉnh trạm</td><td>Chuỗi ngày từ 01/09/2020, tái hiện sự kiện</td><td>0,1°</td><td>khoảng 7 ngày</td><td>Mưa 24 giờ × 1,23 / 1,64 / 1,76 theo cao độ cửa khe (dưới 50 m, 50 – 300 m, trên 300 m); mưa 15 ngày trước × 1,15</td></tr>
+        <tr><td>IMERG V07</td><td>Số liệu gần thời gian thực khi GSMaP chậm</td><td>0,1°</td><td>khoảng 27 giờ</td><td>× 1,22</td></tr>
+        <tr><td>Mô hình thời tiết Open-Meteo</td><td>Dự báo 5 ngày</td><td>0,1°</td><td>dự báo</td><td>không nhân; chưa kiểm định với trạm</td></tr>
+      </tbody></table></div>
+      <p class="note" id="satNote" style="margin-top:8px">Mưa vệ tinh lưu theo ngày (tổng 24 giờ kết thúc 19 giờ).</p>
+    </div>
+  </div>
+
+  <div class="below tabp" data-tab="kiem-dinh">
+    <div class="two">
+    <div class="card">
+      <h2>Ý nghĩa các cấp cảnh báo đối với lũ bùn đá</h2>
+      <div class="note" style="margin-top:8px">
+        <p>Lũ bùn đá cần hai điều kiện cùng lúc. Điều kiện nền là khe có sẵn vật liệu và đủ dốc, thể hiện bằng cấp nguy cơ của khe (cố định). Điều kiện kích hoạt là mưa: mưa nhiều ngày trước (A15) làm đất bão hòa và gây sạt lở đưa vật liệu xuống lòng khe, mưa 24 giờ (R24) tạo dòng chảy đủ mạnh để cuốn vật liệu đó đi.</p>
+        <p>Tỷ số q = (R24 + 0,5 × A15) / 515 cho biết mưa tại cửa khe đã bằng bao nhiêu phần của mức mưa thấp nhất từng ghi nhận trong năm trận lũ bùn đá dùng để hiệu chỉnh.</p>
+      </div>
+      <div class="fcwrap"><table class="lvt"><thead><tr><th>Cấp</th><th>Điều kiện</th><th>Ý nghĩa</th></tr></thead><tbody>
+        <tr><td><span class="pill" style="--c:var(--lv0)">0</span></td><td>q &lt; 0,6</td><td>Mưa chưa tới 60 % ngưỡng. Chưa có điều kiện kích hoạt.</td></tr>
+        <tr><td><span class="pill dark" style="--c:var(--lv1)">1</span></td><td>0,6 ≤ q &lt; 0,8</td><td>Đất đã ẩm đáng kể. Còn thiếu khoảng 100 đến 200 mm mưa quy đổi mới tới ngưỡng. Cũng gán cấp này khi mưa tích lũy lớn nhưng mưa 24 giờ dưới 150 mm, tức có vật liệu và đất ướt nhưng chưa có trận mưa kích hoạt.</td></tr>
+        <tr><td><span class="pill" style="--c:var(--lv2)">2</span></td><td>0,8 ≤ q &lt; 1</td><td>Còn thiếu dưới khoảng 100 mm mưa quy đổi. Một đợt mưa lớn trong ngày có thể đưa khe tới ngưỡng.</td></tr>
+        <tr><td><span class="pill" style="--c:var(--lv3)">3</span></td><td>q ≥ 1, R24 ≥ 150 mm</td><td>Mưa đã bằng hoặc vượt mức của các trận lũ bùn đá đã xảy ra. Khe thuộc nhóm nguy cơ rất thấp đến trung bình.</td></tr>
+        <tr><td><span class="pill" style="--c:var(--lv4)">4</span></td><td>q ≥ 1 ở khe nguy cơ cao, rất cao; hoặc q ≥ 1,3</td><td>Cả điều kiện nền và điều kiện kích hoạt cùng đạt, hoặc mưa vượt ngưỡng từ 30 % trở lên.</td></tr>
+      </tbody></table></div>
+      <div class="note" style="margin-top:8px">
+        <p>Các cấp là mức so sánh với ngưỡng mưa, chưa phải xác suất xảy ra. Tính trên chuỗi 2021 – 01/2026, mỗi khe đạt cấp 3 trở lên trung bình 0,84 ngày mỗi năm, trong khi số trận lũ bùn đá ghi nhận được rất ít, nên phần lớn lần đạt cấp 3 ở một khe riêng lẻ không kèm lũ bùn đá. Các mốc 0,6, 0,8 và 1,3 là mốc chia do người lập chọn để có các mức chuẩn bị sớm, chưa được hiệu chỉnh bằng số liệu.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Cách xác định ngưỡng mưa phát sinh lũ bùn đá</h2>
+      <div class="fcwrap"><table><thead><tr><th>Trận</th><th class="num">R24 (mm)</th><th class="num">A15 (mm)</th><th class="num">R24 + 0,5 × A15 (mm)</th></tr></thead><tbody>
+        <tr><td>Thái Chấn Sơn, 03/11/2025</td><td class="num">172,2</td><td class="num">691,3</td><td class="num">517,9</td></tr>
+        <tr><td>Trà Leng, 28/10/2020</td><td class="num">272,4</td><td class="num">505,8</td><td class="num">525,3</td></tr>
+        <tr><td>Trà Giác, 27/10/2025</td><td class="num">216,4</td><td class="num">685,5</td><td class="num">559,2</td></tr>
+        <tr><td>Sơn Trà, 14/10/2022</td><td class="num">459,5</td><td class="num">332,3</td><td class="num">625,7</td></tr>
+        <tr><td>Trà Giang, 29/10/2025</td><td class="num">259,0</td><td class="num">1.073,9</td><td class="num">796,0</td></tr>
+      </tbody></table></div>
+      <div class="note" style="margin-top:8px">
+        <p>Bước 1. Lấy mưa tại cửa khe của năm trận có ngày xảy ra: R24 là mưa 24 giờ của ngày xảy ra, A15 là tổng mưa 15 ngày trước đó. Trà Leng dùng số đo tại trạm Trà Leng; bốn trận còn lại nội suy từ các trạm đo mưa tự động gần nhất.</p>
+        <p>Bước 2. Chọn dạng ngưỡng R24 + b × A15 ≥ T, vì năm trận không cùng vượt một mức mưa 24 giờ nào đủ cao: Thái Chấn Sơn chỉ có 172 mm trong 24 giờ nhưng 691 mm trong 15 ngày trước, còn Sơn Trà có 459 mm trong 24 giờ.</p>
+        <p>Bước 3. Thử hệ số b từ 0 đến 1,0 và mức sàn R24 bằng 50, 100, 150 mm. Với mỗi phương án, T là giá trị lớn nhất mà cả năm trận vẫn đạt, rồi đếm số ngày mỗi khe vượt ngưỡng trên chuỗi mưa trạm 2021 – 01/2026. Với sàn 150 mm, số ngày cảnh báo gần như không đổi khi b từ 0,5 đến 1,0 (0,79 đến 0,85 ngày mỗi khe mỗi năm) và cao hơn rõ khi b nhỏ hơn 0,4; b = 0,5 được chọn trong vùng phẳng đó.</p>
+        <p>Bước 4. Với b = 0,5, trận thấp nhất là Thái Chấn Sơn (517,9 mm), nên T lấy tròn xuống 515 mm. Mức sàn 150 mm thấp hơn R24 nhỏ nhất của năm trận (172 mm).</p>
+        <p>Giới hạn: ngưỡng dựa trên năm trận, bốn trận thuộc mùa mưa 2025; chưa có trận độc lập để kiểm định; chưa xét cường độ mưa giờ.</p>
+      </div>
+    </div>
+    </div>
+    <div class="card">
+      <h2>Hiệu chỉnh và kiểm định với các sự kiện lũ bùn đá đã xảy ra</h2>
+      <div class="fcwrap"><table><thead><tr><th>Sự kiện</th><th class="num">Mưa 24 giờ tại khe (mm)</th><th class="num">Mưa 15 ngày trước (mm)</th><th>Cấp nguy cơ của khe</th><th class="num">Tỷ số so với ngưỡng</th><th class="num">Cấp theo ngưỡng lũ bùn đá</th><th class="num">Cấp theo QĐ 18/2021</th><th></th></tr></thead><tbody>
+        <tr><td>Trà Leng, 28/10/2020 (điểm hiệu chỉnh)</td><td class="num">272</td><td class="num">506</td><td>Rất cao</td><td class="num">1,02</td><td class="num">4</td><td class="num">3</td><td><button class="see" data-ev="e0" data-k="7974">Xem trên bản đồ</button></td></tr>
+        <tr><td>Sơn Trà, 14/10/2022</td><td class="num">459</td><td class="num">332</td><td>Thấp</td><td class="num">1,21</td><td class="num">3</td><td class="num">2</td><td><button class="see" data-ev="e5" data-k="352">Xem trên bản đồ</button></td></tr>
+        <tr><td>Trà Giác, 27/10/2025</td><td class="num">216</td><td class="num">686</td><td>Cao</td><td class="num">1,09</td><td class="num">4</td><td class="num">3</td><td><button class="see" data-ev="e1" data-k="8183">Xem trên bản đồ</button></td></tr>
+        <tr><td>Trà Giang, 29/10/2025</td><td class="num">259</td><td class="num">1.074</td><td>Thấp</td><td class="num">1,55</td><td class="num">4</td><td class="num">1</td><td><button class="see" data-ev="e3" data-k="7729">Xem trên bản đồ</button></td></tr>
+        <tr><td>Thái Chấn Sơn, 03/11/2025</td><td class="num">172</td><td class="num">691</td><td>Cao</td><td class="num">1,01</td><td class="num">4</td><td class="num">1</td><td><button class="see" data-ev="e4" data-k="1896">Xem trên bản đồ</button></td></tr>
+      </tbody></table></div>
+      <div class="note" style="margin-top:8px">
+        <p>Kiểm tra độc lập năm 2026 (mưa 3 giờ của 86 trạm, 02 đến 11/2026, không dùng để lập ngưỡng): ngưỡng bị vượt trong 5 đợt mưa, ở 7,4 % số khe suối. Trong đợt 11/11/2026 ngưỡng bị vượt ở 91 % số khe suối của xã Trà Leng và 79 % của xã Trà Giáp, từ 1 giờ sáng 11/11; báo chí ghi nhận sạt lở nhiều điểm ở hai xã này từ đêm 10/11 đến sáng 11/11 và không ghi nhận lũ bùn đá. Xã Nam Trà My có sạt lở nhưng chỉ 2 % số khe suối vượt ngưỡng. Vượt ngưỡng vì vậy là điều kiện cần, chưa phải điều kiện đủ để có lũ bùn đá. <button class="see" data-ev="e6" data-xa="Xã Trà Leng">Xem đợt 11/11/2026 trên bản đồ</button></p>
+        <p>Ngưỡng mưa lũ bùn đá có dạng R24 + 0,5 × A15 ≥ 515 mm kèm điều kiện R24 ≥ 150 mm, trong đó R24 là mưa 24 giờ và A15 là mưa 15 ngày trước tại cửa khe. Ngưỡng được hiệu chỉnh để cả năm sự kiện có ngày xảy ra đều đạt cấp 3 trở lên; Trà Leng (mưa đo tại trạm Trà Leng) và Thái Chấn Sơn nằm sát ngưỡng. Cấp 4 gán cho khe đạt ngưỡng có cấp nguy cơ cao, rất cao, hoặc khi tỷ số từ 1,3.</p>
+        <p>Cái giá của ngưỡng này, tính trên chuỗi mưa trạm 2021 – 01/2026: mỗi khe đạt cấp 3 trở lên trung bình 0,84 ngày mỗi năm, và mỗi năm có khoảng 10 ngày có ít nhất một khe đạt cấp 3. Trong đợt mưa cuối tháng 10/2025, hơn một nửa số khe của thành phố cùng đạt ngưỡng.</p>
+        <p>Năm sự kiện vừa dùng để hiệu chỉnh vừa để đối chiếu nên đây chưa phải kiểm định độc lập. Khi bỏ lần lượt từng sự kiện và hiệu chỉnh lại, bốn trong năm sự kiện bị bỏ vẫn đạt ngưỡng; trận thấp nhất (Thái Chấn Sơn) chỉ đạt tỷ số 0,99, tức bị bỏ sót. Trong 5,08 năm có 31 đợt mưa đạt ngưỡng ở ít nhất một khe, 3 đợt trong đó có trận lũ bùn đá được ghi nhận; các đợt còn lại chưa có số liệu điều tra để kết luận. Nếu tăng ngưỡng 5 % (540 mm) thì chỉ còn 3 trong 5 trận đạt. Ngưỡng theo Quyết định 18/2021/QĐ-TTg (cột cuối) là ngưỡng chung cho lũ quét, sạt lở đất, chỉ để tham khảo.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Phương pháp</h2>
+      <div class="note" style="margin-top:8px">
+        <p>Cấp nguy cơ của 9.238 khe suối lấy từ chỉ số HI trong chuyên đề 3 (tỷ lệ diện tích có xác suất khởi phát sạt lở cao theo mô hình Random Forest, hệ số Melton và diện tích lưu vực). Vị trí có thể phát sinh lũ bùn đá do mô hình học máy huấn luyện từ các vị trí sạt lở xác định; thời điểm cảnh báo do ngưỡng mưa lũ bùn đá hiệu chỉnh từ các sự kiện thật quyết định.</p>
+        <p>Mưa tại cửa khe suối được nội suy nghịch đảo bình phương khoảng cách từ sáu trạm đo mưa tự động gần nhất có số liệu (86 trạm; từ 02/2026 tính cuốn chiếu theo thời đoạn 3 giờ); khe không có trạm nào báo số liệu dùng nguồn mưa dạng lưới ghi ở dòng trạng thái.</p>
+        <p>Kiểm định bỏ từng trạm cho thấy mưa trạm nội suy phát hiện được 71 % số ngày mưa trên 200 mm, tỷ lệ báo động giả 0,19; độ chính xác giảm ở các khe cách trạm hơn 10 km. Bản đồ nguy cơ được kiểm định với 20 vị trí lũ bùn đá (AUC 0,83, khoảng tin cậy 95 %: 0,72 – 0,92).</p>
+        <p>Thể tích, lưu lượng đỉnh và quãng đường chảy của từng khe là ước lượng bậc độ lớn theo các quan hệ thực nghiệm trong chuyên đề 3, với giả thiết chiều sâu trượt 2 m chưa được hiệu chỉnh.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="note"><p>© 2026 Vũ Văn Kiên, nghiên cứu sinh Trường Đại học Thủy lợi. Sản phẩm của luận án "Nghiên cứu cơ chế hình thành lũ bùn đá và đề xuất giải pháp giảm thiểu thiệt hại khu vực miền Trung". Người hướng dẫn: PGS. TS. Nguyễn Châu Lân, TS. Đỗ Tuấn Nghĩa.</p><p> Đây là sản phẩm nghiên cứu thử nghiệm của luận án, không thay thế bản tin dự báo, cảnh báo chính thức của cơ quan khí tượng thủy văn và phòng chống thiên tai.</p></footer>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const WM=[[0,0,0,0],[0,0,0,1],[0,0,1,2],[0,1,2,3],[0,1,3,4],[0,2,3,4]];
+const LB={b:0.5,T:515,rmin:150};const TLI=7973;
+const LV=['Không cảnh báo','Theo dõi','Cảnh báo','Nguy hiểm','Rất nguy hiểm'];
+const ACT=['','Cập nhật mưa, thông tin cho thôn bản','Kiểm tra khe, sẵn sàng sơ tán','Sơ tán dân trong vùng ảnh hưởng','Sơ tán bắt buộc, cấm lưu thông qua vùng ảnh hưởng'];
+const HZ=['','Rất thấp','Thấp','Trung bình','Cao','Rất cao'];
+const A15CLS=[[0,'< 100 mm','#f0f7ee'],[100,'100 – 300','#c0e3b6'],[300,'300 – 500','#73c06c'],[500,'500 – 700','#2f8f4a'],[700,'> 700','#0b4f26']];
+const RAINCLS=[[0,'< 50 mm','#e8f1fa'],[50,'50 – 100','#b5d4ee'],[100,'100 – 200','#6aa6dc'],[200,'200 – 400','#2b66b3'],[400,'> 400','#5b1a8b']];
+const OVID={bound:'ovBound',label:'ovLabel',edge:'ovEdge',gauge:'ovGauge',outlet:'ovOutlet',df:'ovDf',ls:'ovLs',zone:'ovZone'};const OV={};
+const TABS=['canh-bao','du-bao','mua-ve-tinh','kiem-dinh'];
+const DOW=['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
+let LAY=null,ZID=null,FC=null,FCSET=[],SATIX=null,TAB='canh-bao',prevLayer='warn',GF=null,HOUR=0,AL,AT,PX,PY,playT=null,ptVal=null;
+const GPAL=['#f4f7fb','#cfe4f5','#9ccbee','#5aa5e0','#2f78c4','#1f4f9c','#5b2a9d','#a01a7d'];
+const GCL={h:[0.5,2,5,10,20,30,50],d1:[5,25,50,100,150,200,300],d3:[25,50,100,200,300,400,600],d7:[50,100,200,300,500,700,1000],d15:[50,100,200,400,600,800,1200],d30:[100,200,400,600,900,1200,1600]};
+function fit3(x,y,z){const n=x.length;let mx=0,my=0,mz=0;for(let i=0;i<n;i++){mx+=x[i];my+=y[i];mz+=z[i]}mx/=n;my/=n;mz/=n;let a=0,b=0,c=0,d=0,e=0;for(let i=0;i<n;i++){const u=x[i]-mx,v=y[i]-my,w=z[i]-mz;a+=u*u;b+=u*v;c+=v*v;d+=u*w;e+=v*w}const det=a*c-b*b,p=(d*c-e*b)/det,q=(a*e-b*d)/det;return[mz-p*mx-q*my,p,q]}
+const hourTime=i=>new Date(Date.parse(FC.hours.t0+':00Z')+i*36e5);
+const hourLabel=i=>{const t=hourTime(i),p=v=>String(v).padStart(2,'0');return p(t.getUTCHours())+':00 ngày '+p(t.getUTCDate())+'/'+p(t.getUTCMonth()+1)};
+const hourIdx=d=>Math.round((Date.parse(d+'T19:00:00Z')-Date.parse(FC.hours.t0+':00Z'))/36e5);
+let B,RAIN,EV=[],ids,flag,REG,NX,NY,off,offctx,res=null,sel=-1,selX=0,selBox=null;
+const view={s:1,tx:0,ty:0};
+const cv=$('map'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const rgb=h=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
+const mix=(a,b,t)=>[Math.round(a[0]+(b[0]-a[0])*t),Math.round(a[1]+(b[1]-a[1])*t),Math.round(a[2]+(b[2]-a[2])*t)];
+const fmt=(v,d=0)=>v==null?'–':v.toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const dmy=s=>{const p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0]};
+const addDay=(d,k)=>new Date(Date.parse(d)+k*864e5).toISOString().slice(0,10);
+const satLast=()=>{if(!SATIX)return null;const ks=Object.keys(SATIX).sort();return ks.length?SATIX[ks[ks.length-1]][1]:null};
+
+function loadImg(src){return new Promise((ok,er)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=er;i.src=src})}
+function regions(){
+  REG=new Uint8Array(NX*NY);const st=new Int32Array(NX*NY);
+  B.communes.forEach((c,k)=>{if(!c)return;const p0=Math.floor(c[2])*NX+Math.floor(c[1]);if(flag[p0]!==128||REG[p0])return;let n=0;st[n++]=p0;REG[p0]=k+1;
+    while(n){const p=st[--n],x=p%NX;let q;
+      if(x>0){q=p-1;if(flag[q]===128&&!REG[q]){REG[q]=k+1;st[n++]=q}}
+      if(x<NX-1){q=p+1;if(flag[q]===128&&!REG[q]){REG[q]=k+1;st[n++]=q}}
+      q=p-NX;if(q>=0&&flag[q]===128&&!REG[q]){REG[q]=k+1;st[n++]=q}
+      q=p+NX;if(q<REG.length&&flag[q]===128&&!REG[q]){REG[q]=k+1;st[n++]=q}}});
+}
+async function init(){
+  try{
+    const [b,r,e,img]=await Promise.all([fetch('base.json').then(x=>x.json()),fetch('rain.json').then(x=>x.json()),fetch('events.json').then(x=>x.json()).catch(()=>[]),loadImg('ids.png')]);
+    B=b;RAIN=r;EV=e;NX=B.grid.nx;NY=B.grid.ny;
+    const c=document.createElement('canvas');c.width=NX;c.height=NY;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
+    const d=g.getImageData(0,0,NX,NY).data;ids=new Uint16Array(NX*NY);flag=new Uint8Array(NX*NY);
+    for(let i=0,j=0;i<ids.length;i++,j+=4){ids[i]=(d[j]<<8)|d[j+1];flag[i]=d[j+2]}
+    regions();
+    {const C=B.catch;AL=fit3(C.px,C.py,C.lon);AT=fit3(C.px,C.py,C.lat);PX=fit3(C.lon,C.lat,C.px);PY=fit3(C.lon,C.lat,C.py)}
+    off=document.createElement('canvas');off.width=NX;off.height=NY;offctx=off.getContext('2d');
+    const sd=$('selData');sd.innerHTML='';
+    const o=document.createElement('option');o.value='now';o.textContent='now';sd.appendChild(o);
+    EV.forEach((v,i)=>{const o=document.createElement('option');o.value='e'+i;o.textContent=v.label;sd.appendChild(o)});
+    const se=$('selEv');EV.map((v,i)=>[v,i]).sort((a,b)=>a[0].date<b[0].date?-1:1).forEach(a=>{const o=document.createElement('option');o.value=a[1];o.textContent=a[0].label;se.appendChild(o)});
+    se.addEventListener('change',()=>{if(se.value==='')return;const v=EV[+se.value];stopPlay();if(TAB==='kiem-dinh'){$('selData').value='e'+se.value;$('inDate').value=v.date;showMsg('dateMsg','');update()}else pickDate(v.date)});
+    $('selPer').addEventListener('change',()=>{const h=$('selPer').value[0]==='h';if(h&&TAB!=='du-bao'){showMsg('gridMsg','Mưa giờ hiện chỉ có cho khung dự báo (mô hình Open-Meteo). Mưa giờ vệ tinh của các trận đã xảy ra chưa được nạp.')}update()});
+    $('tPrev').addEventListener('click',()=>{stopPlay();pickDate(addDay(res.D.date,-1))});$('tNext').addEventListener('click',()=>{stopPlay();pickDate(addDay(res.D.date,1))});
+    $('tPlay').addEventListener('click',()=>{if(playT){stopPlay();return}let n=0;$('tPlay').textContent='Dừng';$('tPlay').setAttribute('aria-pressed','true');const step=async()=>{const d=addDay(res.D.date,1),last=satLast();if(n++>=45||(last&&d>last)){stopPlay();return}await pickDate(d);if(playT!==null)playT=setTimeout(step,1100)};playT=setTimeout(step,200)});
+    $('inHour').addEventListener('input',()=>{setHour(+$('inHour').value,true)});
+    $('hPlay').addEventListener('click',()=>{if(playT){stopPlay();return}$('hPlay').textContent='Dừng';$('hPlay').setAttribute('aria-pressed','true');const step=()=>{if(!FC||!FC.hours||HOUR>=FC.hours.n-1){stopPlay();return}setHour(HOUR+1,true);playT=setTimeout(step,450)};playT=setTimeout(step,100)});
+    const sg=$('selGo');B.communes.map((c,k)=>[c,k]).filter(a=>a[0]).sort((a,b)=>a[0][0].localeCompare(b[0][0],'vi')).forEach(a=>{const o=document.createElement('option');o.value=a[1]+1;o.textContent=a[0][0];sg.appendChild(o)});
+    sg.addEventListener('change',()=>{const k=+sg.value;if(!k){fit();draw();return}selectCommune(k,true)});
+    try{const s=localStorage.getItem('lbd_rule');if(s)$('selRule').value=s;const v=localStorage.getItem('lbd_view');if(v)$('selView').value=v}catch(_){}
+    let sv={};try{sv=JSON.parse(localStorage.getItem('lbd_layers')||'{}')}catch(_){}
+    Object.keys(OVID).forEach(k=>{const el=$(OVID[k]);if(typeof sv[k]==='boolean')el.checked=sv[k];OV[k]=el.checked;
+      el.addEventListener('change',async()=>{OV[k]=el.checked;try{localStorage.setItem('lbd_layers',JSON.stringify(OV))}catch(_){}
+        if((k==='df'||k==='ls')&&el.checked&&!LAY){try{LAY=await fetch('layers.json').then(x=>x.json())}catch(_){LAY={df:[],ls:[]}}}
+        if(k==='zone'&&el.checked&&!ZID)await loadZone();
+        if(k==='bound'||k==='zone')paint();legend();draw()})});
+    if(OV.zone)loadZone().then(()=>{paint();draw()});
+    if(OV.df||OV.ls){fetch('layers.json').then(x=>x.json()).then(j=>{LAY=j;draw()}).catch(()=>{})}
+    $('btnLayers').addEventListener('click',()=>{const p=$('layerPanel');p.hidden=!p.hidden;$('btnLayers').setAttribute('aria-expanded',String(!p.hidden))});
+    ['selRule','selLayer','selSrc'].forEach(id=>$(id).addEventListener('change',update));
+    $('selView').addEventListener('change',()=>{try{localStorage.setItem('lbd_view',$('selView').value)}catch(_){}paint();legend();draw()});
+    $('inDate').addEventListener('change',()=>{stopPlay();pickDate($('inDate').value)});
+    $('selHour').addEventListener('change',()=>{stopPlay();const d=$('inDate').value||(res&&res.D.date);if(d)pickDate(d)});
+    $('inDate').max=RAIN.date;
+    $('satNow').addEventListener('click',()=>{stopPlay();if(!RAIN.sat&&satLast()){pickDate(satLast());return}$('selData').value='now';$('inDate').value='';$('selEv').value='';showMsg('dateMsg','');update()});
+    document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+    document.querySelectorAll('button.see').forEach(b=>b.addEventListener('click',()=>{stopPlay();$('selData').value=b.dataset.ev;$('selEv').value=b.dataset.ev.slice(1);$('inDate').value=EV[+b.dataset.ev.slice(1)].date;if($('selLayer').value==='grid')$('selLayer').value='warn';$('selSrc').value='mix';update();if(b.dataset.k)selectCatch(+b.dataset.k-1,true);if(b.dataset.xa){const kx=B.communes.findIndex(c=>c&&c[0]===b.dataset.xa);if(kx>=0)selectCommune(kx+1,true)}window.scrollTo({top:0,behavior:'smooth'})}));
+    if(window.innerWidth<700)$('legbox').open=false;
+    resize();fit();
+    const h=location.hash.replace('#','');setTab(TABS.includes(h)?h:'canh-bao',true);
+    window.addEventListener('hashchange',()=>{const h=location.hash.replace('#','');if(TABS.includes(h)&&h!==TAB)setTab(h,true)});
+    loadForecast();
+    fetch('sat/index.json').then(x=>x.ok?x.json():null).then(ix=>{if(!ix)return;SATIX=ix;const ks=Object.keys(ix).sort();if(!ks.length)return;const last=satLast();$('satNote').textContent+=' Chuỗi GSMaP hiện có từ '+dmy(ix[ks[0]][0])+' đến '+dmy(last)+'. Số liệu mới nhất đã nạp: '+(RAIN.label||'')+', 24 giờ đến '+(RAIN.time||'')+' ngày '+dmy(RAIN.date)+'.';if(TAB==='mua-ve-tinh'){if($('selData').value==='now'&&!RAIN.sat)pickDate(last);else satChart()}}).catch(()=>{});
+  }catch(err){$('what').textContent='Không nạp được dữ liệu bản đồ. Tải lại trang để thử lại.';console.error(err)}
+}
+function showMsg(id,t){const el=$(id);el.textContent=t;el.hidden=!t}
+function stopPlay(){if(playT){clearTimeout(playT)}playT=null;$('tPlay').textContent='Chạy theo ngày';$('tPlay').setAttribute('aria-pressed','false');$('hPlay').textContent='Chạy theo giờ';$('hPlay').setAttribute('aria-pressed','false')}
+function setHour(i,fromUser){
+  if(!FC||!FC.hours)return;HOUR=Math.max(0,Math.min(i,FC.hours.n-1));$('inHour').value=HOUR;$('hourLab').textContent=hourLabel(HOUR);
+  if(!fromUser)return;
+  let k=0;for(let q=0;q<FCSET.length;q++){if(HOUR>hourIdx(FCSET[q].date)-24)k=q}
+  $('selData').value='fc'+k;if($('selLayer').value!=='grid')$('selLayer').value='grid';if($('selPer').value[0]!=='h')$('selPer').value='h1';update();
+}
+function setTab(t,noHash){
+  stopPlay();TAB=t;
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
+  document.querySelectorAll('.tabp').forEach(el=>{el.hidden=!el.dataset.tab.split(' ').includes(t)});
+  if(!noHash){try{location.hash=t}catch(_){}}
+  const sd=$('selData'),v=sd.value,sl=$('selLayer');
+  if(t==='canh-bao')sd.value='now';
+  else if(t==='du-bao'){if(FCSET.length&&v.slice(0,2)!=='fc')sd.value='fc0'}
+  else if(v.slice(0,2)==='fc')sd.value='now';
+  if(t==='mua-ve-tinh'&&sd.value==='now'&&!RAIN.sat){const l=satLast();if(l){pickDate(l);return}}
+  if(t==='mua-ve-tinh'){if(sl.value!=='grid'){sl.value='grid'}if($('selPer').value[0]==='h')$('selPer').value='d1'}
+  else if(sl.value==='grid'||sl.value==='rain'||sl.value==='a15')sl.value='warn';
+  if(t!=='du-bao'&&$('selPer').value[0]==='h')$('selPer').value='d1';
+  const wasFit=Math.abs(view.s/fitS()-1)<0.02;update();if(wasFit){fit();draw()}
+}
+let HIST=null,HSET=null,ST3=null;
+function dataset(){const v=$('selData').value;return v==='now'?RAIN:(v==='hist'?HSET:(v.slice(0,2)==='fc'?(FCSET[+v.slice(2)]||RAIN):EV[+v.slice(1)]))}
+const SATC={};
+async function satYear(y){if(y in SATC)return SATC[y];try{const r=await fetch('sat/'+y+'.json');SATC[y]=r.ok?await r.json():null}catch(e){SATC[y]=null}return SATC[y]}
+async function satFor(d){
+  const y=+d.slice(0,4),A=await satYear(y);if(!A||!A.days||!A.days[d])return null;
+  const P=d.slice(5)<'01-17'?await satYear(y-1):null,n=A.nx*A.ny,a15=new Array(n).fill(0),t=Date.parse(d);let have=0;
+  for(let k=1;k<=15;k++){const dk=new Date(t-k*864e5).toISOString().slice(0,10),src=(+dk.slice(0,4)===y)?A:P,v=src&&src.days?src.days[dk]:null;if(!v)continue;have++;for(let q=0;q<n;q++)a15[q]+=v[q]}
+  return {x0:A.x0,y0:A.y0,d:A.d,nx:A.nx,ny:A.ny,r24:A.days[d].map(v=>v/10),a15:a15.map(v=>v/10),cf:true,name:'vệ tinh GSMaP',have}
+}
+async function pickDate(d){
+  if(!d||!B)return;const say=t=>showMsg('dateMsg',t);
+  say('Đang nạp số liệu mưa…');
+  if(!HIST){try{HIST=await fetch('hist.json').then(x=>x.json())}catch(e){HIST={start:'9999-01-01',n:0,ids:[],r:[]}}}
+  const j=Math.round((Date.parse(d)-Date.parse(HIST.start))/864e5);let g={},k=0;const hh=+$('selHour').value;let tm='19:00',lab3='';
+  if(d>='2026-02-01'&&TAB!=='mua-ve-tinh'){
+    if(!ST3){try{ST3=await fetch('st3h.json').then(x=>x.json())}catch(e){ST3={n:0,ids:[],r:[],t0:'9999-01-01T00:00'}}}
+    const i=Math.round((Date.parse(d+'T'+String(hh).padStart(2,'0')+':00:00Z')-Date.parse(ST3.t0+':00Z'))/108e5);
+    if(i>=7&&i<ST3.n){ST3.ids.forEach((id,q)=>{const a=ST3.r[q];let r=0,s=0;for(let p=i-7;p<=i;p++)r+=a[p];for(let p=Math.max(i-127,0);p<i-7;p++)s+=a[p];g[id]=[r/10,s/10];k++});tm=String(hh).padStart(2,'0')+':00';lab3=' (trạm 3 giờ)'}
+  }
+  if(!k&&j>=0&&j<HIST.n)HIST.ids.forEach((id,q)=>{const a=HIST.r[q],v=a[j];if(v==null)return;let s=0;for(let p=Math.max(j-15,0);p<j;p++)s+=(a[p]||0);g[id]=[v/10,s/10];k++});
+  const S=await satFor(d);
+  if(!k&&!S){say('Ngày '+dmy(d)+' chưa có số liệu mưa trạm và mưa vệ tinh.');return}
+  if(TAB==='mua-ve-tinh'&&!S){say('Ngày '+dmy(d)+' chưa có mưa vệ tinh GSMaP.');return}
+  HSET={date:d,time:tm,label:k?'mưa trạm'+lab3:'vệ tinh GSMaP',source:k?'gauge':'grid',gauges:g,sat:S,past:true};
+  const sd=$('selData');let o=sd.querySelector('option[value="hist"]');if(!o){o=document.createElement('option');o.value='hist';sd.appendChild(o)}
+  o.textContent=dmy(d);sd.value='hist';$('inDate').value=d;{const q=EV.findIndex(v=>v.date===d);$('selEv').value=q<0?'':String(q)}
+  say((lab3?'24 giờ đến '+tm+' ngày ':'Ngày ')+dmy(d)+': '+k+' trạm có số liệu'+lab3+'; mưa vệ tinh: '+(S?'có'+(S.have<15?' (mưa 15 ngày trước chỉ có '+S.have+' / 15 ngày, thấp hơn thực tế)':''):'chưa có'));
+  update();
+}
+async function loadZone(){try{const img=await loadImg('zone.png');const c=document.createElement('canvas');c.width=NX;c.height=NY;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);const d=g.getImageData(0,0,NX,NY).data;ZID=new Uint16Array(NX*NY);for(let i=0,j=0;i<ZID.length;i++,j+=4)ZID[i]=(d[j]<<8)|d[j+1]}catch(e){ZID=null}}
+async function loadForecast(){
+  const note=$('fcNote');
+  try{FC=await fetch('forecast.json').then(x=>x.ok?x.json():null)}catch(e){FC=null}
+  if(!FC||!FC.days||!FC.days.length){note.textContent='Chưa có tệp mưa dự báo.';$('fcDays').innerHTML='<p class="empty">Chưa có tệp mưa dự báo.</p>';return}
+  FCSET=FC.days.map(d=>({date:d.date,time:'19:00',label:'dự báo Open-Meteo',source:'grid',forecast:true,gauges:{},sat:{x0:FC.x0,y0:FC.y0,d:FC.d,nx:FC.nx,ny:FC.ny,r24:d.r24,a15:d.a15,cf:false,name:'mô hình Open-Meteo'}}));
+  const sd=$('selData');FCSET.forEach((D,k)=>{let o=sd.querySelector('option[value="fc'+k+'"]');if(!o){o=document.createElement('option');o.value='fc'+k;sd.appendChild(o)}o.textContent='fc '+D.date});
+  note.textContent='Mưa dự báo của mô hình thời tiết (Open-Meteo), lấy lúc '+FC.made+'. Số liệu mô hình chưa được kiểm định với trạm trong chuyên đề; chỉ dùng để định hướng. Ô ghi cấp cảnh báo cao nhất trong xã và số khe từ cấp 3. Bấm vào ngày để xem trên bản đồ.';
+  if(FC.hours){$('inHour').max=FC.hours.n-1;setHour(hourIdx(FCSET[0].date),false)}
+  if(TAB==='du-bao'){sd.value='fc0';update()}else fcTable();
+}
+function fcTable(){
+  if(!FCSET.length||!B)return;const C=B.catch,tb=$('fcTable');
+  const per=FCSET.map(D=>{const r=compute(D),m=new Map();let top=0;for(let i=0;i<C.n;i++){const l=r.lv[i];if(l<0)continue;if(l>top)top=l;const k=C.xa[i];let a=m.get(k);if(!a){a=[0,0];m.set(k,a)}if(l>a[0])a[0]=l;if(l>=3)a[1]++}return {m,cnt:r.cnt,top,mx:Math.max.apply(null,Array.from(r.r24))}});
+  const keys=new Map();per.forEach(p=>p.m.forEach((a,k)=>{const s=keys.get(k)||[0,0];if(a[0]>s[0])s[0]=a[0];s[1]+=a[1];keys.set(k,s)}));
+  const rows=[...keys.entries()].filter(e=>e[1][0]>=2).sort((a,b)=>(b[1][0]-a[1][0])||(b[1][1]-a[1][1])),show=rows.slice(0,20),cur=$('selData').value;
+  let h='<thead><tr><th>Xã, phường</th>'+FCSET.map((D,k)=>'<th class="day'+(cur==='fc'+k?' on':'')+'" data-k="'+k+'" tabindex="0">'+dmy(D.date).slice(0,5)+(k===0?' (hôm nay)':'')+'</th>').join('')+'</tr></thead><tbody>';
+  h+='<tr><td>Mưa 24 giờ lớn nhất tại cửa khe</td>'+per.map(p=>'<td class="num" style="text-align:center">'+fmt(p.mx)+' mm</td>').join('')+'</tr>';
+  h+='<tr><td>Số khe cấp 4 / cấp 3</td>'+per.map(p=>'<td class="num" style="text-align:center">'+fmt(p.cnt[4])+' / '+fmt(p.cnt[3])+'</td>').join('')+'</tr>';
+  show.forEach(e=>{h+='<tr><td>'+name(e[0])+'</td>'+per.map(p=>{const a=p.m.get(e[0])||[0,0];return '<td class="c l'+a[0]+'">'+a[0]+(a[1]?'<small>'+a[1]+' khe</small>':'')+'</td>'}).join('')+'</tr>'});
+  if(!rows.length)h+='<tr><td colspan="'+(FCSET.length+1)+'" class="empty">Không có xã, phường nào đạt cấp 2 trở lên trong 5 ngày.</td></tr>';
+  else if(rows.length>20)h+='<tr><td colspan="'+(FCSET.length+1)+'" class="hint">Còn '+(rows.length-20)+' xã, phường khác đạt cấp 2 trở lên.</td></tr>';
+  tb.innerHTML=h+'</tbody>';
+  const go=k=>{stopPlay();$('selData').value='fc'+k;if(FC.hours)setHour(hourIdx(FCSET[k].date),false);update()};
+  tb.querySelectorAll('th.day').forEach(th=>{th.addEventListener('click',()=>go(th.dataset.k));th.addEventListener('keydown',e=>{if(e.key==='Enter')go(th.dataset.k)})});
+  const dd=$('fcDays');dd.innerHTML=FCSET.map((D,k)=>{const p=per[k],n34=p.cnt[3]+p.cnt[4];return '<button class="dayb" data-k="'+k+'" aria-pressed="'+(cur==='fc'+k)+'" style="--c:var(--lv'+p.top+')"><span class="d">'+DOW[new Date(D.date).getUTCDay()]+', '+dmy(D.date).slice(0,5)+(k===0?' (hôm nay)':'')+'</span><span class="l">Cấp '+p.top+': '+LV[p.top]+'</span><span class="s">'+(n34?fmt(n34)+' khe cấp 3, cấp 4. ':'')+'Mưa 24 giờ lớn nhất '+fmt(p.mx)+' mm</span></button>'}).join('');
+  dd.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.k)));
+}
+function satAt(S,lon,lat,key){if(!S)return null;const i=Math.floor((lon-S.x0)/S.d),j=Math.floor((S.y0-lat)/S.d);if(i<0||j<0||i>=S.nx||j>=S.ny)return null;const v=S[key][j*S.nx+i];return v==null?null:v}
+function compute(D0){
+  const D=D0||dataset(),C=B.catch,n=C.n,NK=C.nk||8,rule=$('selRule').value,thr=rule==='lbd'?0:+rule,G=B.gauges;const qv=new Float32Array(n);
+  const mode=D.forecast?'mix':(TAB==='mua-ve-tinh'?'sat':$('selSrc').value),S=mode==='gauge'?null:D.sat;
+  const gr=G.map(g=>mode!=='sat'&&D.gauges&&D.gauges[g.id]?D.gauges[g.id]:null);
+  const r24=new Float32Array(n),a15=new Float32Array(n),lv=new Int8Array(n),src=new Int8Array(n),rl=new Int8Array(n);
+  const cnt=[0,0,0,0,0];let nod=0,nsat=0;
+  for(let i=0;i<n;i++){
+    let sw=0,s1=0,s2=0,k=0;
+    for(let q=0;q<NK&&k<6;q++){const gi=C.nb[i*NK+q],v=gr[gi];if(!v)continue;const d=Math.max(C.dn[i*NK+q],500),w=1/(d*d);sw+=w;s1+=w*v[0];s2+=w*v[1];k++}
+    if(k>0){r24[i]=s1/sw;a15[i]=s2/sw;src[i]=1}
+    else{const cf=(S&&S.cf===false)?1:(S&&S.k?S.k:(C.z[i]<50?1.23:(C.z[i]<300?1.64:1.76)));const a=satAt(S,C.lon[i],C.lat[i],'r24');
+      if(a==null){lv[i]=-1;rl[i]=-1;nod++;continue}
+      r24[i]=a*cf;const b=satAt(S,C.lon[i],C.lat[i],'a15');a15[i]=(b==null?0:b)*((S&&S.cf===false)?1:(S&&S.k?S.k:1.15));src[i]=2;nsat++}
+    if(rule==='lbd'){let q=(r24[i]+LB.b*a15[i])/LB.T;if(r24[i]<LB.rmin)q=Math.min(q,0.79);qv[i]=q;const m=q<0.6?0:(q<0.8?1:(q<1?2:3));rl[i]=m;lv[i]=(q>=1&&(C.hz[i]>=4||q>=1.3))?4:m;cnt[lv[i]]++;continue}
+    let m=r24[i]<100?0:(r24[i]<200?1:(r24[i]<400?2:3));
+    if(thr>0&&a15[i]>=thr&&r24[i]>=50)m=Math.min(m+1,3);
+    rl[i]=m;lv[i]=WM[C.hz[i]][m];cnt[lv[i]]++;
+  }
+  return {D,r24,a15,lv,rl,src,cnt,nod,nsat,qv,rule,ng:gr.filter(Boolean).length};
+}
+async function ensureGrid(){
+  const D=res.D,per=$('selPer').value,sv=$('selData').value,isH=per[0]==='h',N=+per.slice(1),key=[sv,D.date,per,isH?HOUR:0].join('|');
+  if(GF&&GF.key===key)return;
+  let v=null,G=null,lab='',note='';
+  if(isH){
+    if(D.forecast&&FC&&FC.hours){G=FC;v=new Float32Array(G.nx*G.ny);for(let k=0;k<N;k++){const r=FC.hours.r[HOUR-k];if(!r)continue;for(let q=0;q<v.length;q++)v[q]+=r[q]/10}lab='Mưa '+N+' giờ đến '+hourLabel(HOUR)+', mô hình Open-Meteo'}
+    else note='Mưa giờ hiện chỉ có cho khung dự báo (mô hình Open-Meteo). Mưa giờ vệ tinh của các trận đã xảy ra chưa được nạp.'}
+  else if(D.forecast&&FC){const k=+sv.slice(2),k0=Math.max(0,k-N+1);G=FC;v=new Float32Array(G.nx*G.ny);for(let j=k0;j<=k;j++){const r=FC.days[j].r24;for(let q=0;q<v.length;q++)v[q]+=r[q]||0}
+    lab=(N===1?'Mưa 24 giờ':'Mưa cộng dồn '+(k-k0+1)+' ngày dự báo')+' đến 19:00 ngày '+dmy(D.date)+', mô hình Open-Meteo'}
+  else if(sv==='now'){
+    if(N===1&&D.sat){G=D.sat;v=Float32Array.from(D.sat.r24,x=>x||0);lab='Mưa 24 giờ đến '+(D.time||'')+' ngày '+dmy(D.date)+', '+gridName(D)+', chưa nhân hệ số'}
+    else note='Số liệu mới nhất chỉ có tổng 24 giờ. Chọn một ngày trong chuỗi GSMaP'+(satLast()?' (đến '+dmy(satLast())+')':'')+' để xem mưa nhiều ngày.'}
+  else{let have=0;const t=Date.parse(D.date);for(let k=0;k<N;k++){const dk=new Date(t-k*864e5).toISOString().slice(0,10),A=await satYear(+dk.slice(0,4)),g=A&&A.days?A.days[dk]:null;if(!g)continue;if(!v){G=A;v=new Float32Array(A.nx*A.ny)}have++;for(let q=0;q<v.length;q++)v[q]+=(g[q]||0)/10}
+    if(v)lab='Mưa '+(N===1?'24 giờ':N+' ngày')+' đến 19:00 ngày '+dmy(D.date)+', vệ tinh GSMaP chưa nhân hệ số'+(have<N?' (chỉ có '+have+' / '+N+' ngày)':'');else note='Ngày '+dmy(D.date)+' chưa có mưa vệ tinh GSMaP.'}
+  GF={key,v,G,lab,note,cls:GCL[isH?'h':per],dec:isH?1:0};ptVal=null;
+}
+function gridAt(x,y){const G=GF.G,v=GF.v;let gx=(AL[0]+AL[1]*x+AL[2]*y-G.x0)/G.d-0.5,gy=(G.y0-(AT[0]+AT[1]*x+AT[2]*y))/G.d-0.5;
+  gx=gx<0?0:(gx>G.nx-1?G.nx-1:gx);gy=gy<0?0:(gy>G.ny-1?G.ny-1:gy);const i0=Math.floor(gx),j0=Math.floor(gy),i1=Math.min(i0+1,G.nx-1),j1=Math.min(j0+1,G.ny-1),fx=gx-i0,fy=gy-j0;
+  return (v[j0*G.nx+i0]*(1-fx)+v[j0*G.nx+i1]*fx)*(1-fy)+(v[j1*G.nx+i0]*(1-fx)+v[j1*G.nx+i1]*fx)*fy}
+function paintGrid(){
+  const land=rgb(css('--land')),bnd=rgb(css('--bound')),im=offctx.createImageData(NX,NY),d=im.data,ok=GF&&GF.v,cl=ok?GF.cls:null,pal=GPAL.map(rgb);let j=0;
+  for(let y=0;y<NY;y++)for(let x=0;x<NX;x++,j+=4){const f=flag[y*NX+x];if(f===0)continue;let c;
+    if(f===255&&OV.bound)c=bnd;else if(!ok)c=land;else{const val=gridAt(x,y);let k=0;while(k<cl.length&&val>=cl[k])k++;c=pal[k]}
+    d[j]=c[0];d[j+1]=c[1];d[j+2]=c[2];d[j+3]=255}
+  offctx.putImageData(im,0,0);
+}
+function gridMsg(){if($('selLayer').value!=='grid'){showMsg('gridMsg','');return}const el=$('gridMsg');el.hidden=false;
+  el.innerHTML=!GF?'Đang nạp lưới mưa…':(GF.v?'<b>'+GF.lab+'.</b> Số trên bản đồ là lượng mưa (mm) tại tâm ô lưới 0,1°.'+(ptVal==null?' Bấm vào bản đồ để đọc giá trị tại một điểm.':' Tại điểm vừa bấm: <b>'+fmt(ptVal,GF.dec)+' mm</b>.'):GF.note)}
+function paint(){
+  if($('selLayer').value==='grid'){paintGrid();return}
+  const layer=$('selLayer').value,vm=$('selView').value,C=B.catch,showK=vm!=='xa',showX=vm!=='khe'&&layer!=='none',tint=vm==='xa'?0.9:0.34;
+  const lvc=[0,1,2,3,4].map(i=>rgb(css('--lv'+i))),hzc=[null,1,2,3,4,5].map(i=>i?rgb(css('--hz'+i)):null),nd=rgb(css('--nodata')),land=rgb(css('--land')),bnd=rgb(css('--bound'));
+  const pal=layer==='warn'?lvc:(layer==='hz'?hzc:(layer==='a15'?A15CLS.map(r=>rgb(r[2])):RAINCLS.map(r=>rgb(r[2]))));
+  const cls=new Int8Array(C.n),col=new Array(C.n),cm=new Int8Array(B.communes.length+1).fill(-2);
+  for(let i=0;i<C.n;i++){
+    let c;
+    if(layer==='none')c=-2;
+    else if(layer==='hz')c=C.hz[i];
+    else if(res.lv[i]<0)c=-1;
+    else if(layer==='warn')c=res.lv[i];
+    else if(layer==='a15'){const v=res.a15[i];c=v<100?0:v<300?1:v<500?2:v<700?3:4}
+    else{const v=res.r24[i];c=v<50?0:v<100?1:v<200?2:v<400?3:4}
+    cls[i]=c;col[i]=c===-2?land:(c===-1?nd:pal[c]);const k=C.xa[i];if(c>cm[k])cm[k]=c;
+  }
+  const xc=new Array(cm.length);for(let k=0;k<cm.length;k++)xc[k]=cm[k]===-2?land:mix(land,cm[k]===-1?nd:pal[cm[k]],tint);
+  let zs=null;if(OV.zone&&ZID&&(layer==='warn'||layer==='hz')){zs=new Array(C.n);for(let i=0;i<C.n;i++){if(layer==='warn'){if(res.lv[i]>=2)zs[i]=lvc[res.lv[i]]}else if(C.hz[i]>=4)zs[i]=hzc[C.hz[i]]}}
+  const im=offctx.createImageData(NX,NY),d=im.data;let x=0,y=0;
+  for(let p=0,j=0;p<ids.length;p++,j+=4){
+    const f=flag[p];
+    if(f!==0){
+      let c;const id=ids[p];
+      if(f===255&&OV.bound)c=bnd;
+      else if(id&&showK)c=col[id-1];
+      else{const z=zs?ZID[p]:0;
+        if(z&&zs[z-1])c=((x+y)&3)<2?zs[z-1]:mix(land,zs[z-1],0.25);
+        else c=showX?xc[REG[p]||(id?C.xa[id-1]:0)]:land}
+      d[j]=c[0];d[j+1]=c[1];d[j+2]=c[2];d[j+3]=255;
+    }
+    if(++x===NX){x=0;y++}
+  }
+  offctx.putImageData(im,0,0);
+}
+function resize(){const r=cv.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);cv.width=Math.max(Math.round(r.width*dpr),10);cv.height=Math.max(Math.round(r.height*dpr),10)}
+const padB=()=>{const t=$('timebar');return (t&&!t.hidden?t.offsetHeight+16:0)*(cv.width/Math.max(cv.getBoundingClientRect().width,1))};
+const fitS=()=>Math.min(cv.width/NX,Math.max(cv.height-padB(),cv.height*0.5)/NY);
+function fit(){view.s=fitS();view.tx=(cv.width-NX*view.s)/2;view.ty=(Math.max(cv.height-padB(),cv.height*0.5)-NY*view.s)/2}
+function goTo(px,py,k){view.s=fitS()*k;view.tx=cv.width/2-px*view.s;view.ty=cv.height/2-py*view.s;draw()}
+function edges(x0,y0,x1,y1,only){
+  x0=Math.max(x0,0);y0=Math.max(y0,0);x1=Math.min(x1,NX-1);y1=Math.min(y1,NY-1);ctx.beginPath();
+  for(let y=y0;y<=y1;y++){const r=y*NX,Y0=view.ty+y*view.s,Y1=Y0+view.s;
+    for(let x=x0;x<=x1;x++){const a=ids[r+x];if(only?a!==only:!a)continue;const X0=view.tx+x*view.s,X1=X0+view.s;
+      const R=x<NX-1?ids[r+x+1]:0,D=y<NY-1?ids[r+x+NX]:0,L=x>0?ids[r+x-1]:0,U=y>0?ids[r+x-NX]:0;
+      if(R!==a){ctx.moveTo(X1,Y0);ctx.lineTo(X1,Y1)}
+      if(D!==a){ctx.moveTo(X0,Y1);ctx.lineTo(X1,Y1)}
+      if(L!==a&&(only||!L)){ctx.moveTo(X0,Y0);ctx.lineTo(X0,Y1)}
+      if(U!==a&&(only||!U)){ctx.moveTo(X0,Y0);ctx.lineTo(X1,Y0)}}}
+  ctx.stroke();
+}
+function draw(){
+  if(!off||!res)return;const C=B.catch,dpr=cv.width/cv.getBoundingClientRect().width,zf=view.s/fitS();
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.imageSmoothingEnabled=zf<1.3;ctx.drawImage(off,view.tx,view.ty,NX*view.s,NY*view.s);
+  const X=x=>view.tx+x*view.s,Y=y=>view.ty+y*view.s,ink=css('--ink'),panel=css('--panel');
+  const vx0=Math.floor(-view.tx/view.s),vy0=Math.floor(-view.ty/view.s),vx1=Math.ceil((cv.width-view.tx)/view.s),vy1=Math.ceil((cv.height-view.ty)/view.s);
+  if(OV.edge&&$('selView').value!=='xa'&&$('selLayer').value!=='grid'&&view.s>=4*dpr){ctx.lineWidth=Math.max(1,0.75*dpr);ctx.globalAlpha=0.55;ctx.strokeStyle=ink;edges(vx0,vy0,vx1,vy1,0);ctx.globalAlpha=1}
+  if($('selLayer').value==='grid'&&GF&&GF.v){const G=GF.G,w=Math.abs(PX[1])*G.d*view.s;
+    if(w>=30*dpr){ctx.font='600 '+(Math.min(13,Math.max(10,w/dpr/5))*dpr)+'px '+css('--font');ctx.textAlign='center';ctx.lineWidth=3*dpr;ctx.strokeStyle='#ffffff';ctx.fillStyle='#17211f';
+      for(let b=0;b<G.ny;b++)for(let a=0;a<G.nx;a++){const lo=G.x0+(a+0.5)*G.d,la=G.y0-(b+0.5)*G.d,px=PX[0]+PX[1]*lo+PX[2]*la,py=PY[0]+PY[1]*lo+PY[2]*la,ix=Math.round(px),iy=Math.round(py);
+        if(ix<0||iy<0||ix>=NX||iy>=NY||flag[iy*NX+ix]===0)continue;const val=GF.v[b*G.nx+a],t=fmt(val,GF.dec&&val<10?1:0);ctx.strokeText(t,X(px),Y(py)+4*dpr);ctx.fillText(t,X(px),Y(py)+4*dpr)}}}
+  if(OV.outlet&&$('selLayer').value==='warn'){
+    const many=res.cnt[3]+res.cnt[4]>300&&zf<2.5;for(let i=0;i<C.n;i++){const l=res.lv[i];if(l<3||(many&&l<4))continue;if(many&&res.cnt[4]>300)break;ctx.beginPath();ctx.arc(X(C.px[i]),Y(C.py[i]),(l===4?4.5:3.5)*dpr,0,6.3);ctx.fillStyle=css('--lv'+l);ctx.fill();ctx.lineWidth=1*dpr;ctx.strokeStyle=panel;ctx.stroke()}
+  }
+  const D=res.D;ctx.lineWidth=1*dpr;
+  if(LAY&&OV.ls){ctx.fillStyle='#8a5a2b';LAY.ls.forEach(q=>{ctx.beginPath();ctx.arc(X(q[0]),Y(q[1]),1.8*dpr,0,6.3);ctx.fill()})}
+  if(OV.gauge)B.gauges.forEach(g=>{const has=D.gauges&&D.gauges[g.id];const s=3*dpr;ctx.fillStyle=has?ink:panel;ctx.strokeStyle=ink;ctx.fillRect(X(g.px)-s,Y(g.py)-s,2*s,2*s);ctx.strokeRect(X(g.px)-s,Y(g.py)-s,2*s,2*s);
+    if(zf>=6){const t=g.n+(has?': '+fmt(has[0])+' mm':'');ctx.font=(10.5*dpr)+'px '+css('--font');ctx.textAlign='left';ctx.lineWidth=3*dpr;ctx.strokeStyle=panel;ctx.strokeText(t,X(g.px)+s+3*dpr,Y(g.py)+4*dpr);ctx.fillStyle=ink;ctx.fillText(t,X(g.px)+s+3*dpr,Y(g.py)+4*dpr);ctx.lineWidth=1*dpr;ctx.strokeStyle=ink}});
+  if(LAY&&OV.df){LAY.df.forEach(q=>{const s=6*dpr,x=X(q[0]),y=Y(q[1]);ctx.beginPath();ctx.moveTo(x,y-s);ctx.lineTo(x+s,y+s*0.8);ctx.lineTo(x-s,y+s*0.8);ctx.closePath();ctx.fillStyle=q[2]?'#b012b0':panel;ctx.fill();ctx.lineWidth=1.5*dpr;ctx.strokeStyle='#b012b0';ctx.stroke()})}
+  if(OV.label&&zf>=1.8){ctx.font=(zf>=5?'600 ':'')+(11*dpr)+'px '+css('--font');ctx.textAlign='center';ctx.lineWidth=3*dpr;ctx.strokeStyle=panel;ctx.fillStyle=ink;
+    B.communes.forEach(c=>{if(!c)return;const t=c[0].replace('Phường ','P. ').replace('Xã ','');ctx.strokeText(t,X(c[1]),Y(c[2]));ctx.fillText(t,X(c[1]),Y(c[2]))})}
+  {const x=X(C.px[TLI]),y=Y(C.py[TLI]),s=9*dpr;ctx.beginPath();for(let k=0;k<10;k++){const r=k%2?s*0.45:s,a=-Math.PI/2+k*Math.PI/5;ctx.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}ctx.closePath();ctx.fillStyle='#ffd400';ctx.fill();ctx.lineWidth=1.5*dpr;ctx.strokeStyle=ink;ctx.stroke();ctx.font='600 '+(11*dpr)+'px '+css('--font');ctx.textAlign='left';ctx.lineWidth=3*dpr;ctx.strokeStyle=panel;ctx.strokeText('Trà Leng',x+s+2*dpr,y+4*dpr);ctx.fillStyle=ink;ctx.fillText('Trà Leng',x+s+2*dpr,y+4*dpr)}
+  if(sel>=0){
+    if(selBox&&view.s>=1.5*dpr){ctx.lineJoin='round';ctx.lineWidth=4.5*dpr;ctx.strokeStyle=panel;edges(selBox[0],selBox[1],selBox[2],selBox[3],sel+1);ctx.lineWidth=2.2*dpr;ctx.strokeStyle=ink;edges(selBox[0],selBox[1],selBox[2],selBox[3],sel+1)}
+    ctx.beginPath();ctx.arc(X(C.px[sel]),Y(C.py[sel]),9*dpr,0,6.3);ctx.lineWidth=4.5*dpr;ctx.strokeStyle=panel;ctx.stroke();ctx.lineWidth=2.5*dpr;ctx.strokeStyle=ink;ctx.stroke()}
+  // thước tỷ lệ
+  const mpp=B.grid.res/view.s*dpr,target=110*mpp,pw=Math.pow(10,Math.floor(Math.log10(target))),nice=[1,2,5,10].map(k=>k*pw).filter(v=>v<=target).pop()||pw;
+  const sc=$('scale');sc.querySelector('i').style.width=(nice/mpp)+'px';sc.querySelector('span').textContent=nice>=1000?fmt(nice/1000,nice%1000?1:0)+' km':fmt(nice)+' m';
+}
+function banner(){
+  const D=res.D,v=$('selData').value,isNow=v==='now';let top=-1;for(let l=4;l>=0;l--)if(res.cnt[l]){top=l;break}
+  const a=$('alv');a.style.setProperty('--c',top<0?'var(--nodata)':'var(--lv'+top+')');a.className='alv'+(top===1||top===2||top<0?' dark':'');
+  a.innerHTML='<span class="k">Cấp cao nhất</span><span class="n">'+(top<0?'–':top)+'</span><span class="t">'+(top<0?'Chưa có số liệu mưa':LV[top])+'</span>';
+  {const tl=$('topLv');tl.style.setProperty('--c',top<0?'var(--nodata)':'var(--lv'+top+')');tl.className='toplv'+(top===1||top===2||top<0?' dark':'');tl.textContent=top<0?'Chưa có mưa':'Cấp cao nhất: '+top+', '+LV[top].toLowerCase()}
+  const when='24 giờ đến '+(D.time||'19:00')+' ngày '+dmy(D.date);
+  $('what').textContent=isNow?'Cảnh báo theo số liệu mới nhất, '+when:(D.forecast?'Dự báo cho '+when+' (mô hình thời tiết, chưa kiểm định)':(v==='hist'?'Xem lại ngày cũ, '+when+' (không phải cảnh báo hiện tại)':'Tái hiện sự kiện: '+(D.label||when)+' (không phải cảnh báo hiện tại)'));
+  const t=$('tiles');t.innerHTML='';
+  for(let l=4;l>=0;l--){const d=document.createElement('div');d.className='lvc';d.style.setProperty('--c','var(--lv'+l+')');
+    d.title='Cấp '+l+': '+LV[l]+(l?'. '+ACT[l]:'');d.innerHTML='<div class="n">'+fmt(res.cnt[l])+'</div><div class="t">Cấp '+l+'</div>';t.appendChild(d)}
+  let mx=0;for(let i=0;i<res.r24.length;i++)if(res.lv[i]>=0&&res.r24[i]>mx)mx=res.r24[i];res.mx=mx;
+  $('status').innerHTML='Mưa 24 giờ lớn nhất tại cửa khe <b>'+fmt(mx)+' mm</b>. '+res.ng+' / '+B.gauges.length+' trạm có số liệu'+(res.nsat?', '+fmt(res.nsat)+' khe dùng mưa '+gridName(D):'')+(res.nod?', '+fmt(res.nod)+' khe chưa có mưa':'')+'.';
+  const rs=$('selRule').value;$('optSum').textContent=(rs==='lbd'?'ngưỡng lũ bùn đá hiệu chỉnh (R24 + 0,5 × A15 ≥ 515 mm, R24 ≥ 150 mm)':'tham khảo QĐ 18/2021'+(+rs?', nâng cấp khi mưa 15 ngày trước ≥ '+rs+' mm':''))+'; '+$('selSrc').selectedOptions[0].textContent.toLowerCase();
+}
+function legend(){
+  const layer=$('selLayer').value,vm=$('selView').value,L=$('legend');let h='';
+  if(layer==='warn')h=[0,1,2,3,4].map(l=>'<span><i class="sw" style="background:var(--lv'+l+')"></i>Cấp '+l+'</span>').join('')+'<span><i class="sw" style="background:var(--nodata)"></i>Chưa có số liệu mưa</span>';
+  else if(layer==='hz')h=[1,2,3,4,5].map(l=>'<span><i class="sw" style="background:var(--hz'+l+')"></i>'+HZ[l]+'</span>').join('');
+  else if(layer==='a15')h=A15CLS.map(r=>'<span><i class="sw" style="background:'+r[2]+'"></i>'+r[1]+'</span>').join('');
+  else if(layer==='grid'){if(GF&&GF.v){const c=GF.cls;h=GPAL.map((p,k)=>'<span><i class="sw" style="background:'+p+'"></i>'+(k===0?'< '+fmt(c[0],c[0]<1?1:0):(k===c.length?'> '+fmt(c[k-1]):fmt(c[k-1],c[k-1]<1?1:0)+' – '+fmt(c[k])))+(k===c.length?' mm':'')+'</span>').join('')}}
+  else if(layer==='rain')h=RAINCLS.map(r=>'<span><i class="sw" style="background:'+r[2]+'"></i>'+r[1]+'</span>').join('');
+  if(layer!=='none'&&layer!=='grid'&&vm!=='khe')h+='<span>'+(vm==='both'?'Nền nhạt':'Màu')+' của xã, phường: giá trị cao nhất trong các khe của xã</span>';
+  if(OV.gauge)h+='<span><i class="sw" style="background:var(--ink)"></i>Trạm có số liệu</span><span><i class="sw" style="background:var(--panel)"></i>Trạm thiếu số liệu</span>';
+  if(OV.zone)h+='<span>Ô sọc: vùng ảnh hưởng ở hạ lưu cửa khe</span>';
+  if(OV.df)h+='<span><i class="sw" style="background:#b012b0"></i>Lũ bùn đá kiểm định (tô đặc: gán được vào khe)</span>';
+  if(OV.ls)h+='<span><i class="sw" style="background:#8a5a2b"></i>Sạt lở huấn luyện</span>';
+  h+='<span><i class="sw" style="background:#ffd400"></i>Trà Leng (điểm hiệu chỉnh)</span>';
+  L.innerHTML=h;
+}
+function communes(){
+  const C=B.catch,m=new Map();
+  for(let i=0;i<C.n;i++){const l=res.lv[i];if(l<2)continue;const k=C.xa[i];if(!m.has(k))m.set(k,[0,0,0,0]);const a=m.get(k);a[l-2]++;a[3]=Math.max(a[3],res.r24[i])}
+  const rows=[...m.entries()].sort((a,b)=>(b[1][2]-a[1][2])||(b[1][1]-a[1][1])||(b[1][0]-a[1][0]));
+  res.rows=rows;
+  if(!rows.length){$('communes').innerHTML='<p class="empty">Không có khe nào từ cấp 2 trở lên với số liệu mưa này.</p>';return}
+  $('communes').innerHTML='<table><thead><tr><th>Xã, phường</th><th class="num">Cấp 4</th><th class="num">Cấp 3</th><th class="num">Cấp 2</th><th class="num">Mưa lớn nhất</th></tr></thead><tbody>'+rows.map(r=>'<tr class="go" tabindex="0" data-k="'+r[0]+'"><td>'+name(r[0])+'</td><td class="num">'+(r[1][2]||'')+'</td><td class="num">'+(r[1][1]||'')+'</td><td class="num">'+(r[1][0]||'')+'</td><td class="num">'+fmt(r[1][3])+' mm</td></tr>').join('')+'</tbody></table>';
+  $('communes').querySelectorAll('tr.go').forEach(tr=>{const go=()=>{if(+tr.dataset.k>0)selectCommune(+tr.dataset.k,true)};tr.addEventListener('click',go);tr.addEventListener('keydown',e=>{if(e.key==='Enter')go()})});
+}
+function gridName(D){return D.sat&&D.sat.name?D.sat.name:'vệ tinh'}
+function name(k){const c=k>0?B.communes[k-1]:null;return c?c[0]:'Chưa xác định'}
+function selectCatch(i,go){
+  sel=i;selX=0;const id=i+1;let x0=NX,y0=NY,x1=-1,y1=-1;
+  for(let p=0;p<ids.length;p++)if(ids[p]===id){const x=p%NX,y=(p-x)/NX;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  selBox=x1>=0?[x0,y0,x1,y1]:null;
+  if(go){const C=B.catch,w=selBox?Math.max(x1-x0,y1-y0,12):12;goTo(selBox?(x0+x1)/2:C.px[i],selBox?(y0+y1)/2:C.py[i],Math.min(Math.max(Math.min(NX,NY)/(w*5),4),40))}
+  info();draw();
+}
+function selectCommune(k,go){
+  sel=-1;selBox=null;selX=k;const c=B.communes[k-1];
+  if(go&&c){let x0=NX,y0=NY,x1=-1,y1=-1;for(let p=0;p<REG.length;p++)if(REG[p]===k){const x=p%NX,y=(p-x)/NX;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    if(x1>=0){const kx=cv.width/((x1-x0+8)*fitS()),ky=cv.height/((y1-y0+8)*fitS());goTo((x0+x1)/2,(y0+y1)/2,Math.min(Math.max(Math.min(kx,ky),1),60))}else goTo(c[1],c[2],6)}
+  info();draw();
+}
+function info(){
+  const C=B.catch,mi=$('mapInfo');
+  if(sel<0&&selX>0){
+    const k=selX,cn=[0,0,0,0,0];let n=0,mx=0,ma=0,hh=0,nd=0;
+    for(let i=0;i<C.n;i++){if(C.xa[i]!==k)continue;n++;if(C.hz[i]>=4)hh++;const l=res.lv[i];if(l<0){nd++;continue}cn[l]++;if(res.r24[i]>mx)mx=res.r24[i];if(res.a15[i]>ma)ma=res.a15[i]}
+    let top=-1;for(let l=4;l>=0;l--)if(cn[l]){top=l;break}
+    const pill=top<0?'<span class="pill dark" style="--c:var(--nodata)">'+(n?'Chưa có số liệu mưa':'Không có khe suối trong bộ dữ liệu')+'</span>':'<span class="pill'+(top===1?' dark':'')+'" style="--c:var(--lv'+top+')">Cấp cao nhất '+top+': '+LV[top]+'</span>';
+    $('selTitle').textContent='Xã, phường đang chọn';
+    $('info').innerHTML='<div class="selhead"><span class="nm">'+name(k)+'</span>'+pill+'</div>'+(n?'<h3>Cảnh báo</h3><dl class="kv">'+[4,3,2,1,0].map(l=>'<dt>Cấp '+l+', '+LV[l].toLowerCase()+'</dt><dd>'+fmt(cn[l])+' khe</dd>').join('')+(nd?'<dt>Chưa có mưa</dt><dd>'+fmt(nd)+' khe</dd>':'')+'</dl><h3>Mưa</h3><dl class="kv"><dt>Mưa 24 giờ lớn nhất</dt><dd>'+fmt(mx)+' mm</dd><dt>Mưa 15 ngày trước lớn nhất</dt><dd>'+fmt(ma)+' mm</dd></dl><h3>Khe suối</h3><dl class="kv"><dt>Số khe</dt><dd>'+fmt(n)+'</dd><dt>Khe nguy cơ cao, rất cao</dt><dd>'+fmt(hh)+'</dd></dl>':'')+(top>0?'<p class="hint" style="margin-top:8px">'+ACT[top]+'.</p>':'');
+    mi.hidden=false;mi.innerHTML='<b>'+name(k)+'</b>'+(top<0?'':': cấp cao nhất '+top+', '+fmt(cn[3]+cn[4])+' khe cấp 3, cấp 4');return}
+  if(sel<0){mi.hidden=true;return}
+  const i=sel,l=res.lv[i];$('selTitle').textContent='Khe suối đang chọn';
+  let near='';const NK=C.nk||8;for(let q=0;q<NK;q++){const gi=C.nb[i*NK+q];if(res.D.gauges&&res.D.gauges[B.gauges[gi].id]){near=B.gauges[gi].n+', cách '+fmt(C.dn[i*NK+q]/1000,1)+' km';break}}
+  const pill=l<0?'<span class="pill dark" style="--c:var(--nodata)">Chưa có số liệu mưa</span>':'<span class="pill'+(l===1?' dark':'')+'" style="--c:var(--lv'+l+')">Cấp '+l+': '+LV[l]+'</span>';
+  let h='<div class="selhead"><span class="nm">Khe số '+(i+1)+'</span>'+pill+'</div><p class="hint">'+name(C.xa[i])+(l>0?'. '+ACT[l]+'.':'')+'</p>';
+  if(l>=0){
+    h+='<h3>Mưa và ngưỡng</h3>';
+    if(res.rule==='lbd'){const q=res.qv[i],P=v=>(Math.min(v,1.5)/1.5*100).toFixed(1)+'%';
+      h+='<div class="meter" style="--c:var(--lv'+res.rl[i]+')" role="img" aria-label="Tỷ số so với ngưỡng '+fmt(q,2)+'"><div class="f" style="width:'+P(q)+'"></div><div class="m" style="left:'+P(0.6)+'"><span>0,6</span></div><div class="m" style="left:'+P(0.8)+'"><span>0,8</span></div><div class="m" style="left:'+P(1)+'"><span>ngưỡng 1,0</span></div></div>'}
+    h+='<dl class="kv"><dt>Mưa 24 giờ (R24)</dt><dd>'+fmt(res.r24[i])+' mm'+(res.src[i]===2?' ('+gridName(res.D)+')':'')+'</dd><dt>Mưa 15 ngày trước (A15)</dt><dd>'+fmt(res.a15[i])+' mm</dd>'+(res.rule==='lbd'?'<dt>R24 + 0,5 × A15</dt><dd>'+fmt(res.r24[i]+LB.b*res.a15[i])+' mm, bằng '+fmt(res.qv[i],2)+' lần ngưỡng'+(res.r24[i]<LB.rmin?' (R24 dưới 150 mm nên chưa đạt)':'')+'</dd>':'<dt>Cấp mưa</dt><dd>M'+res.rl[i]+'</dd>')+'<dt>Trạm gần nhất có số liệu</dt><dd>'+(near||'không có')+'</dd></dl>'}
+  h+='<h3>Đặc trưng khe</h3><dl class="kv"><dt>Cấp nguy cơ</dt><dd>'+HZ[C.hz[i]]+'</dd><dt>Diện tích lưu vực</dt><dd>'+fmt(C.A[i],2)+' km²</dd><dt>Hệ số Melton</dt><dd>'+fmt(C.R[i],2)+'</dd><dt>Cửa khe</dt><dd>'+C.lat[i].toFixed(4)+'° B, '+C.lon[i].toFixed(4)+'° Đ, cao '+C.z[i]+' m</dd></dl>';
+  if(C.Qp)h+='<h3>Ước tính lũ bùn đá</h3><dl class="kv"><dt>Thể tích</dt><dd>'+fmt(C.V[i])+' m³</dd><dt>Lưu lượng đỉnh</dt><dd>'+fmt(C.Qp[i])+' m³/s</dd><dt>Quãng đường chảy</dt><dd>'+fmt(C.L[i])+' m, vượt cửa khe '+fmt(C.Lr[i])+' m</dd><dt>Trong vùng ảnh hưởng</dt><dd>'+(C.bu[i]?fmt(C.bu[i])+' m² đất xây dựng':'không có đất xây dựng')+(C.rd[i]?', có đường':'')+'</dd></dl>';
+  $('info').innerHTML=h;
+  mi.hidden=false;mi.innerHTML='<b>Khe số '+(i+1)+'</b>, '+name(C.xa[i])+(l<0?'':': cấp '+l+', R24 '+fmt(res.r24[i])+' mm, A15 '+fmt(res.a15[i])+' mm');
+}
+function message(){
+  const D=res.D,rs=$('selRule').value,rule=rs==='lbd'?0:+rs,isNow=$('selData').value==='now',mx=res.mx||0;
+  const L=[];L.push((isNow?'':(D.forecast?'[DỰ BÁO THEO MÔ HÌNH THỜI TIẾT, CHƯA KIỂM ĐỊNH] ':'[SỐ LIỆU NGÀY CŨ, KHÔNG PHẢI CẢNH BÁO HIỆN TẠI] '))+'CẢNH BÁO LŨ BÙN ĐÁ THEO KHE SUỐI, TP ĐÀ NẴNG');
+  L.push('Số liệu mưa 24 giờ đến '+(D.time||'19:00')+' ngày '+dmy(D.date)+' ('+res.ng+' trạm đo mưa'+(res.nsat?', '+res.nsat+' khe dùng mưa '+gridName(D):'')+').');
+  L.push('Mưa 24 giờ lớn nhất tại cửa khe: '+fmt(mx)+' mm.');
+  const list=(idx)=>{const a=res.rows.filter(r=>r[1][idx]>0).sort((p,q)=>q[1][idx]-p[1][idx]);return a.slice(0,10).map(r=>name(r[0])+' ('+r[1][idx]+')').join(', ')+(a.length>10?' và '+(a.length-10)+' xã, phường khác':'')};
+  if(res.cnt[4])L.push('Cấp 4, rất nguy hiểm ('+res.cnt[4]+' khe): '+list(2)+'. '+ACT[4]+'.');
+  if(res.cnt[3])L.push('Cấp 3, nguy hiểm ('+res.cnt[3]+' khe): '+list(1)+'. '+ACT[3]+'.');
+  if(res.cnt[2])L.push('Cấp 2, cảnh báo ('+res.cnt[2]+' khe): '+list(0)+'. '+ACT[2]+'.');
+  if(!res.cnt[2]&&!res.cnt[3]&&!res.cnt[4])L.push('Chưa có khe nào từ cấp 2 trở lên.'+(res.cnt[1]?' Cấp 1, theo dõi: '+res.cnt[1]+' khe.':''));
+  L.push('Quy tắc: '+(rs==='lbd'?'ngưỡng mưa lũ bùn đá hiệu chỉnh từ 5 sự kiện, R24 + 0,5 × A15 ≥ 515 mm và R24 ≥ 150 mm':rule?'cấp mưa 24 giờ, nâng một cấp khi mưa 15 ngày trước từ '+rule+' mm':'cấp mưa 24 giờ theo Quyết định 18/2021/QĐ-TTg')+'.');
+  L.push('Bản đồ: '+location.href.split('#')[0]);
+  L.push('Thông tin thử nghiệm phục vụ nghiên cứu, không thay bản tin chính thức của cơ quan khí tượng thủy văn và phòng chống thiên tai.');
+  $('msg').value=L.join('\n');
+}
+function satStats(){
+  const C=B.catch;let n=0,mx=0,s=0,ma=0,n150=0;
+  for(let i=0;i<C.n;i++){if(res.src[i]!==2)continue;n++;const v=res.r24[i];s+=v;if(v>mx)mx=v;if(res.a15[i]>ma)ma=res.a15[i];if(v>=150)n150++}
+  const D=res.D,S=D.sat;
+  $('satStats').innerHTML=!n?'<dt>Số liệu</dt><dd>Chưa có mưa vệ tinh cho ngày này</dd>':'<dt>Nguồn</dt><dd>'+gridName(D)+'</dd><dt>Thời đoạn</dt><dd>24 giờ đến '+(D.time||'19:00')+' ngày '+dmy(D.date)+'</dd><dt>Mưa 24 giờ lớn nhất</dt><dd>'+fmt(mx)+' mm</dd><dt>Mưa 24 giờ trung bình các khe</dt><dd>'+fmt(s/n)+' mm</dd><dt>Mưa 15 ngày trước lớn nhất</dt><dd>'+fmt(ma)+' mm</dd><dt>Khe có mưa 24 giờ từ 150 mm</dt><dd>'+fmt(n150)+' / '+fmt(n)+'</dd><dt>Hệ số đã nhân</dt><dd>'+(S&&S.cf===false?'không nhân':(S&&S.k?'× '+fmt(S.k,2):'theo cao độ, 1,23 – 1,76'))+'</dd>';
+}
+let chartTok=0;
+async function satChart(){
+  const box=$('satChart'),last=satLast();if(!last||!res){return}
+  const tok=++chartTok,cur=res.D.date,end=(res.D.forecast||cur>last)?last:cur,C=B.catch,days=[];
+  for(let k=29;k>=0;k--)days.push(addDay(end,-k));
+  const ys=[...new Set(days.map(d=>+d.slice(0,4)))];const Y={};for(const y of ys)Y[y]=await satYear(y);
+  if(tok!==chartTok)return;
+  const A=Y[ys[0]]||Y[ys[ys.length-1]];if(!A){box.innerHTML='<p class="empty">Chưa nạp được chuỗi mưa vệ tinh.</p>';return}
+  if(!satChart.ci){const ci=new Int16Array(C.n),cf=new Float32Array(C.n);for(let i=0;i<C.n;i++){const a=Math.floor((C.lon[i]-A.x0)/A.d),b=Math.floor((A.y0-C.lat[i])/A.d);ci[i]=(a<0||b<0||a>=A.nx||b>=A.ny)?-1:b*A.nx+a;cf[i]=C.z[i]<50?1.23:(C.z[i]<300?1.64:1.76)}satChart.ci=ci;satChart.cf=cf}
+  const ci=satChart.ci,cf=satChart.cf;
+  const V=days.map(d=>{const a=Y[+d.slice(0,4)],g=a&&a.days?a.days[d]:null;if(!g)return null;let mx=0,s=0,n=0;for(let i=0;i<C.n;i++){if(ci[i]<0)continue;const v=g[ci[i]];if(v==null)continue;const r=v/10*cf[i];s+=r;n++;if(r>mx)mx=r}return n?[mx,s/n]:null});
+  const top=Math.max(160,...V.map(v=>v?v[0]:0)),step=top>800?200:(top>400?100:50),ymax=Math.ceil(top/step)*step;
+  const W=760,H=230,l=44,r=10,t=14,b=30,pw=(W-l-r)/days.length,py=v=>t+(H-t-b)*(1-v/ymax);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Mưa 24 giờ vệ tinh tại cửa khe, 30 ngày đến '+dmy(end)+'">';
+  for(let v=0;v<=ymax;v+=step)s+='<line class="ax" x1="'+l+'" x2="'+(W-r)+'" y1="'+py(v)+'" y2="'+py(v)+'"/><text x="'+(l-6)+'" y="'+(py(v)+4)+'" text-anchor="end">'+v+'</text>';
+  s+='<text x="'+l+'" y="10">mm</text>';
+  days.forEach((d,k)=>{const v=V[k],x=l+k*pw;
+    if(v)s+='<g class="b'+(d===cur?' on':'')+'" data-d="'+d+'" tabindex="0"><title>'+dmy(d)+': lớn nhất '+fmt(v[0])+' mm, trung bình '+fmt(v[1])+' mm</title><rect x="'+x+'" y="'+t+'" width="'+pw+'" height="'+(H-t-b)+'" fill="transparent"/><rect class="mx" x="'+(x+pw*0.12)+'" y="'+py(v[0])+'" width="'+(pw*0.76)+'" height="'+(py(0)-py(v[0]))+'"/><rect class="mn" x="'+(x+pw*0.3)+'" y="'+py(v[1])+'" width="'+(pw*0.4)+'" height="'+(py(0)-py(v[1]))+'"/></g>';
+    if(k%5===4||k===0)s+='<text x="'+(x+pw/2)+'" y="'+(H-10)+'" text-anchor="middle">'+dmy(d).slice(0,5)+'</text>'});
+  s+='<line class="ref" x1="'+l+'" x2="'+(W-r)+'" y1="'+py(150)+'" y2="'+py(150)+'"/><text class="reft" x="'+(W-r-4)+'" y="'+(py(150)-4)+'" text-anchor="end">R24 = 150 mm (điều kiện tối thiểu của ngưỡng)</text></svg>';
+  box.innerHTML=s;
+  box.querySelectorAll('g.b').forEach(g=>{const go=()=>pickDate(g.dataset.d);g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter')go()})});
+}
+function update(){
+  if(!B)return;try{localStorage.setItem('lbd_rule',$('selRule').value)}catch(_){}
+  res=compute();const isG=$('selLayer').value==='grid';$('fPer').hidden=!isG;$('timebar').hidden=TAB==='canh-bao'&&!isG;
+  if(isG&&!(GF&&GF.key===[$('selData').value,res.D.date,$('selPer').value,$('selPer').value[0]==='h'?HOUR:0].join('|'))){const my=res;ensureGrid().then(()=>{if(res!==my)return;paint();legend();gridMsg();draw()})}
+  paint();banner();legend();gridMsg();communes();info();message();draw();fcTable();
+  if(res.D.forecast&&FC&&FC.hours&&$('selPer').value[0]!=='h')setHour(hourIdx(res.D.date),false);
+  if(!res.D.forecast&&$('selData').value!=='now'&&!$('inDate').value)$('inDate').value=res.D.date;
+  if(res.D.forecast||$('selData').value==='now'||TAB==='du-bao'||TAB==='canh-bao')showMsg('dateMsg','');
+  if(TAB==='mua-ve-tinh'){satStats();satChart()}
+}
+// tương tác bản đồ
+function zoomAt(f,cx,cy){const s=Math.min(Math.max(view.s*f,fitS()*0.8),fitS()*90);f=s/view.s;view.tx=cx-(cx-view.tx)*f;view.ty=cy-(cy-view.ty)*f;view.s=s;draw()}
+const pts=new Map();let moved=0,pd=0;
+const pos=e=>{const r=cv.getBoundingClientRect(),k=cv.width/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,pos(e));moved=0;if(pts.size===2){const a=[...pts.values()];pd=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pos(e),o=pts.get(e.pointerId);
+  if(pts.size===1){view.tx+=p[0]-o[0];view.ty+=p[1]-o[1];moved+=Math.abs(p[0]-o[0])+Math.abs(p[1]-o[1]);pts.set(e.pointerId,p);draw()}
+  else if(pts.size===2){pts.set(e.pointerId,p);const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pd>0)zoomAt(d/pd,(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2);pd=d;moved=99}});
+function up(e){if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);pts.delete(e.pointerId);
+  if(moved<6&&pts.size===0&&B){const x=Math.floor((p[0]-view.tx)/view.s),y=Math.floor((p[1]-view.ty)/view.s);let id=0;const inside=x>=0&&y>=0&&x<NX&&y<NY;
+    if(inside&&$('selView').value!=='xa')id=ids[y*NX+x];
+    if(!id&&$('selView').value!=='xa'){let best=1e9;const C=B.catch,lim=(10*cv.width/cv.getBoundingClientRect().width/view.s)**2;for(let i=0;i<C.n;i++){const d=(C.px[i]-x)**2+(C.py[i]-y)**2;if(d<best&&d<lim){best=d;id=i+1}}}
+    if(inside&&$('selLayer').value==='grid'&&GF&&GF.v&&flag[y*NX+x]!==0){ptVal=gridAt(x,y);gridMsg()}
+    if(id)selectCatch(id-1,false);
+    else if(inside){const k=REG[y*NX+x]||(ids[y*NX+x]?B.catch.xa[ids[y*NX+x]-1]:0);if(k)selectCommune(k,false)}}}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);zoomAt(e.deltaY<0?1.3:1/1.3,p[0],p[1])},{passive:false});
+cv.addEventListener('dblclick',e=>{const p=pos(e);zoomAt(2,p[0],p[1])});
+cv.addEventListener('keydown',e=>{const st=cv.width/6;if(e.key==='+'||e.key==='=')zoomAt(1.5,cv.width/2,cv.height/2);else if(e.key==='-')zoomAt(1/1.5,cv.width/2,cv.height/2);else if(e.key==='ArrowLeft'){view.tx+=st;draw()}else if(e.key==='ArrowRight'){view.tx-=st;draw()}else if(e.key==='ArrowUp'){view.ty+=st;draw()}else if(e.key==='ArrowDown'){view.ty-=st;draw()}else return;e.preventDefault()});
+$('zin').onclick=()=>zoomAt(1.6,cv.width/2,cv.height/2);$('zout').onclick=()=>zoomAt(1/1.6,cv.width/2,cv.height/2);$('zfit').onclick=()=>{$('selGo').value='';fit();draw()};
+function relayout(){if(!B)return;const k=view.s/fitS(),mx=(cv.width/2-view.tx)/view.s,my=(cv.height/2-view.ty)/view.s;resize();view.s=k*fitS();view.tx=cv.width/2-mx*view.s;view.ty=cv.height/2-my*view.s;draw()}
+function setFull(on){$('mapbox').classList.toggle('full',on);$('zfull').setAttribute('aria-pressed',String(on));$('zfull').textContent=on?'✕':'⤢';$('zfull').title=on?'Thu bản đồ về kích thước thường':'Mở rộng bản đồ';relayout()}
+$('zfull').onclick=()=>setFull(!$('mapbox').classList.contains('full'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mapbox').classList.contains('full'))setFull(false)});
+window.addEventListener('resize',relayout);
+if(window.ResizeObserver)new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);if(Math.abs(Math.round(r.width*dpr)-cv.width)>2||Math.abs(Math.round(r.height*dpr)-cv.height)>2)relayout()}).observe($('mapwrap'));
+const reth=()=>{if(B&&res){paint();draw()}};
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',reth);
+new MutationObserver(reth).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+$('copy').addEventListener('click',()=>{const t=$('msg');const done=()=>{$('copied').textContent='Đã sao chép';setTimeout(()=>$('copied').textContent='',2500)};
+  try{navigator.clipboard.writeText(t.value).then(done).catch(()=>{t.focus();t.select();$('copied').textContent='Đã bôi chọn, bấm Ctrl+C để sao chép'})}catch(_){t.focus();t.select();$('copied').textContent='Đã bôi chọn, bấm Ctrl+C để sao chép'}});
+init();
+})();
+</script>
+
+</body>
+</html>

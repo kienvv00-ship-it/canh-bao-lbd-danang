@@ -1,0 +1,20 @@
+{
+ "updated": "2026-11-29 22:30",
+ "rain_time": "2026-11-29 22:00",
+ "source": "mưa trạm 3 giờ",
+ "counts": [
+  8026,
+  976,
+  100,
+  71,
+  65
+ ],
+ "max_level": 4,
+ "max_r24": 229.5,
+ "n_grid": 0,
+ "n_nodata": 0,
+ "notes": [
+  "Open-Meteo lỗi: <urlopen error Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)>"
+ ],
+ "sent_key": "2026-11-29|4|65|71"
+}
