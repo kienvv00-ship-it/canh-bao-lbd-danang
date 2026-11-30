@@ -32,7 +32,7 @@ Lưu ý quyền dữ liệu: số liệu trạm thuộc đơn vị quản lý m�
 
 ## Mã Earth Engine App
 
-`gee/GEE_App_CanhBao_LBD_DaNang.js` dùng cùng ngưỡng với trang (R24 + 0,5 × A15 ≥ 515 mm và R24 ≥ 150 mm). Mưa vệ tinh GSMaP được ứng dụng tự lấy mỗi lần mở. Mưa trạm nằm trong khối `TRAM` ở đầu tệp; `nap_mua_tram.py` thay khối này mỗi lần chạy và ghi thêm bản rời ở `gee/tram_moi_nhat.js`. Earth Engine App không tự đọc tệp từ GitHub, nên sau mỗi lần cập nhật cần dán lại mã vào Code Editor và bấm cập nhật ứng dụng.
+`gee/GEE_App_CanhBao_LBD_DaNang.js` dùng cùng ngưỡng với trang (ba điều kiện: mưa 60 ngày ≥ 1.400 mm; R24 + 0,5 × A15 ≥ 515 mm với khe suối cấp nguy cơ 4, 5 hoặc ≥ 620 mm với cấp 1 đến 3; R24 ≥ 170 mm). Mưa vệ tinh GSMaP được ứng dụng tự lấy mỗi lần mở. Mưa trạm nằm trong khối `TRAM` ở đầu tệp; `nap_mua_tram.py` thay khối này mỗi lần chạy và ghi thêm bản rời ở `gee/tram_moi_nhat.js`. Earth Engine App không tự đọc tệp từ GitHub, nên sau mỗi lần cập nhật cần dán lại mã vào Code Editor và bấm cập nhật ứng dụng.
 
 ## Dự báo 5 ngày và dữ liệu mở
 
@@ -59,7 +59,7 @@ Lưu ý quyền dữ liệu: số liệu trạm thuộc đơn vị quản lý m�
 4. Settings > Secrets and variables > Actions, thẻ Variables:
    - `MAP_URL`: địa chỉ trang Pages (ví dụ `https://<tài khoản>.github.io/<tên kho>/`).
    - `ALERT_MIN_LEVEL`: cấp cảnh báo thấp nhất thì gửi Zalo (mặc định 3).
-   - `A15_THRESHOLD`: để trống thì dùng ngưỡng mưa lũ bùn đá hiệu chỉnh (R24 + 0,5 × A15 ≥ 515 mm và R24 ≥ 150 mm); đặt 0, 500 hoặc 700 để dùng cấp mưa theo Quyết định 18/2021.
+   - `A15_THRESHOLD`: để trống thì dùng ngưỡng mưa lũ bùn đá (ba điều kiện: mưa 60 ngày ≥ 1.400 mm; R24 + 0,5 × A15 ≥ 515 mm với khe suối cấp nguy cơ 4, 5 hoặc ≥ 620 mm với cấp 1 đến 3; R24 ≥ 170 mm); đặt 0, 500 hoặc 700 để dùng cấp mưa theo Quyết định 18/2021.
    - `EE_PROJECT`: mã dự án Earth Engine (nếu dùng GEE).
 5. Zalo (tự làm, không đưa mã cho người khác):
    - Tạo bot tại Zalo Bot Platform, lấy Bot Token, thêm vào thẻ Secrets với tên `ZALO_BOT_TOKEN`.
