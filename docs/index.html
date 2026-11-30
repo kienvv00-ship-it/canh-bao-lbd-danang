@@ -220,7 +220,7 @@ textarea{width:100%;box-sizing:border-box;min-height:190px;font:13px/1.45 var(--
         <div class="controls">
           <div class="field"><label for="selRule">Ngưỡng mưa</label>
             <select id="selRule">
-              <option value="lbd">Ngưỡng mưa lũ bùn đá hiệu chỉnh: R24 + 0,5 × A15 ≥ 515 mm và R24 ≥ 150 mm</option>
+              <option value="lbd">Ngưỡng mưa lũ bùn đá: mưa 60 ngày ≥ 1.400 mm; R24 + 0,5 × A15 ≥ 515 mm (khe suối cấp nguy cơ 4, 5) hoặc 620 mm (cấp 1 đến 3); R24 ≥ 170 mm</option>
               <option value="0">Tham khảo: cấp mưa 24 giờ theo QĐ 18/2021 (100 / 200 / 400 mm)</option>
               <option value="700">Tham khảo: QĐ 18/2021, nâng một cấp khi mưa 15 ngày trước ≥ 700 mm</option>
               <option value="500">Tham khảo: QĐ 18/2021, nâng một cấp khi mưa 15 ngày trước ≥ 500 mm</option>
@@ -318,10 +318,10 @@ textarea{width:100%;box-sizing:border-box;min-height:190px;font:13px/1.45 var(--
       <div class="card">
         <h2>Khuyến cáo hành động theo cấp cảnh báo</h2>
         <table class="lvt"><thead><tr><th>Cấp</th><th>Tên</th><th>Điều kiện (q là tỷ số so với ngưỡng)</th><th>Hành động</th></tr></thead><tbody>
-          <tr><td><span class="pill" style="--c:var(--lv4)">4</span></td><td>Rất nguy hiểm</td><td>q ≥ 1 ở khe nguy cơ cao, rất cao; hoặc q ≥ 1,3 ở khe bất kỳ</td><td>Sơ tán bắt buộc, cấm lưu thông qua vùng ảnh hưởng của khe.</td></tr>
-          <tr><td><span class="pill" style="--c:var(--lv3)">3</span></td><td>Nguy hiểm</td><td>q ≥ 1 và mưa 24 giờ ≥ 150 mm</td><td>Sơ tán dân trong vùng ảnh hưởng; không qua lại cửa khe, ngầm tràn.</td></tr>
-          <tr><td><span class="pill" style="--c:var(--lv2)">2</span></td><td>Cảnh báo</td><td>0,8 ≤ q &lt; 1</td><td>Kiểm tra khe, sẵn sàng sơ tán; theo dõi mưa từng giờ.</td></tr>
-          <tr><td><span class="pill dark" style="--c:var(--lv1)">1</span></td><td>Theo dõi</td><td>0,6 ≤ q &lt; 0,8; hoặc q ≥ 0,8 nhưng mưa 24 giờ dưới 150 mm</td><td>Cập nhật mưa, thông tin cho thôn bản.</td></tr>
+          <tr><td><span class="pill" style="--c:var(--lv4)">4</span></td><td>Rất nguy hiểm</td><td>Đủ ba điều kiện và q ≥ 1,15</td><td>Sơ tán bắt buộc, cấm lưu thông qua vùng ảnh hưởng của khe suối.</td></tr>
+          <tr><td><span class="pill" style="--c:var(--lv3)">3</span></td><td>Nguy hiểm</td><td>Đủ ba điều kiện: mưa 60 ngày ≥ 1.400 mm, q ≥ 1, mưa 24 giờ ≥ 170 mm</td><td>Sơ tán dân trong vùng ảnh hưởng; không qua lại cửa khe suối, ngầm tràn.</td></tr>
+          <tr><td><span class="pill" style="--c:var(--lv2)">2</span></td><td>Cảnh báo</td><td>0,8 ≤ q &lt; 1; hoặc q ≥ 1 nhưng mưa 60 ngày dưới 1.400 mm</td><td>Kiểm tra khe suối, sẵn sàng sơ tán; theo dõi mưa từng giờ.</td></tr>
+          <tr><td><span class="pill dark" style="--c:var(--lv1)">1</span></td><td>Theo dõi</td><td>0,6 ≤ q &lt; 0,8; hoặc q ≥ 0,8 nhưng mưa 24 giờ dưới 170 mm</td><td>Cập nhật mưa, thông tin cho thôn bản.</td></tr>
           <tr><td><span class="pill" style="--c:var(--lv0)">0</span></td><td>Không cảnh báo</td><td>q &lt; 0,6</td><td>Hoạt động bình thường.</td></tr>
         </tbody></table>
       </div>
@@ -363,15 +363,15 @@ textarea{width:100%;box-sizing:border-box;min-height:190px;font:13px/1.45 var(--
     <div class="card">
       <h2>Ý nghĩa các cấp cảnh báo đối với lũ bùn đá</h2>
       <div class="note" style="margin-top:8px">
-        <p>Lũ bùn đá cần hai điều kiện cùng lúc. Điều kiện nền là khe có sẵn vật liệu và đủ dốc, thể hiện bằng cấp nguy cơ của khe (cố định). Điều kiện kích hoạt là mưa: mưa nhiều ngày trước (A15) làm đất bão hòa và gây sạt lở đưa vật liệu xuống lòng khe, mưa 24 giờ (R24) tạo dòng chảy đủ mạnh để cuốn vật liệu đó đi.</p>
-        <p>Tỷ số q = (R24 + 0,5 × A15) / 515 cho biết mưa tại cửa khe đã bằng bao nhiêu phần của mức mưa thấp nhất từng ghi nhận trong năm trận lũ bùn đá dùng để hiệu chỉnh.</p>
+        <p>Ngưỡng gồm ba điều kiện phải đạt cùng lúc. Điều kiện nền là mưa tích lũy cả giai đoạn: tổng mưa 60 ngày (A60, tính cả 24 giờ cuối) từ 1.400 mm, khi đất và lòng dẫn đã bão hòa và đã có vật liệu sạt trượt dồn xuống. Điều kiện kích hoạt là R24 + 0,5 × A15 đạt mức T, trong đó A15 là mưa 15 ngày trước; T bằng 515 mm với khe suối có cấp nguy cơ cao và rất cao, 620 mm với khe suối cấp nguy cơ rất thấp đến trung bình. Điều kiện thứ ba là mưa 24 giờ (R24) từ 170 mm, đủ tạo dòng chảy cuốn vật liệu đi.</p>
+        <p>Tỷ số q = (R24 + 0,5 × A15) / T cho biết mưa tại cửa khe suối đã bằng bao nhiêu phần của mức kích hoạt. Trong bốn trận lũ bùn đá có chuỗi mưa, mưa 60 ngày tại ngày xảy ra từ 1.437 đến 1.859 mm.</p>
       </div>
       <div class="fcwrap"><table class="lvt"><thead><tr><th>Cấp</th><th>Điều kiện</th><th>Ý nghĩa</th></tr></thead><tbody>
         <tr><td><span class="pill" style="--c:var(--lv0)">0</span></td><td>q &lt; 0,6</td><td>Mưa chưa tới 60 % ngưỡng. Chưa có điều kiện kích hoạt.</td></tr>
-        <tr><td><span class="pill dark" style="--c:var(--lv1)">1</span></td><td>0,6 ≤ q &lt; 0,8</td><td>Đất đã ẩm đáng kể. Còn thiếu khoảng 100 đến 200 mm mưa quy đổi mới tới ngưỡng. Cũng gán cấp này khi mưa tích lũy lớn nhưng mưa 24 giờ dưới 150 mm, tức có vật liệu và đất ướt nhưng chưa có trận mưa kích hoạt.</td></tr>
-        <tr><td><span class="pill" style="--c:var(--lv2)">2</span></td><td>0,8 ≤ q &lt; 1</td><td>Còn thiếu dưới khoảng 100 mm mưa quy đổi. Một đợt mưa lớn trong ngày có thể đưa khe tới ngưỡng.</td></tr>
-        <tr><td><span class="pill" style="--c:var(--lv3)">3</span></td><td>q ≥ 1, R24 ≥ 150 mm</td><td>Mưa đã bằng hoặc vượt mức của các trận lũ bùn đá đã xảy ra. Khe thuộc nhóm nguy cơ rất thấp đến trung bình.</td></tr>
-        <tr><td><span class="pill" style="--c:var(--lv4)">4</span></td><td>q ≥ 1 ở khe nguy cơ cao, rất cao; hoặc q ≥ 1,3</td><td>Cả điều kiện nền và điều kiện kích hoạt cùng đạt, hoặc mưa vượt ngưỡng từ 30 % trở lên.</td></tr>
+        <tr><td><span class="pill dark" style="--c:var(--lv1)">1</span></td><td>0,6 ≤ q &lt; 0,8</td><td>Đất đã ẩm đáng kể nhưng mưa quy đổi còn thiếu 20 đến 40 % mức kích hoạt. Cũng gán cấp này khi mưa tích lũy lớn nhưng mưa 24 giờ dưới 170 mm, tức đất ướt nhưng chưa có trận mưa kích hoạt.</td></tr>
+        <tr><td><span class="pill" style="--c:var(--lv2)">2</span></td><td>0,8 ≤ q &lt; 1, hoặc thiếu điều kiện nền</td><td>Mưa quy đổi còn thiếu dưới 20 % mức kích hoạt; hoặc đã đạt mức kích hoạt nhưng mưa 60 ngày chưa tới 1.400 mm.</td></tr>
+        <tr><td><span class="pill" style="--c:var(--lv3)">3</span></td><td>A60 ≥ 1.400 mm, q ≥ 1, R24 ≥ 170 mm</td><td>Cả ba điều kiện đã đạt: mưa bằng hoặc vượt mức của các trận lũ bùn đá đã xảy ra.</td></tr>
+        <tr><td><span class="pill" style="--c:var(--lv4)">4</span></td><td>Như cấp 3 và q ≥ 1,15</td><td>Mưa quy đổi vượt mức kích hoạt từ 15 % trở lên. Mức 1,15 là quy ước chia cấp, chưa hiệu chỉnh theo trận.</td></tr>
       </tbody></table></div>
       <div class="note" style="margin-top:8px">
         <p>Các cấp là mức so sánh với ngưỡng mưa, chưa phải xác suất xảy ra. Tính trên chuỗi 2021 – 01/2026, mỗi khe đạt cấp 3 trở lên trung bình 0,84 ngày mỗi năm, trong khi số trận lũ bùn đá ghi nhận được rất ít, nên phần lớn lần đạt cấp 3 ở một khe riêng lẻ không kèm lũ bùn đá. Các mốc 0,6, 0,8 và 1,3 là mốc chia do người lập chọn để có các mức chuẩn bị sớm, chưa được hiệu chỉnh bằng số liệu.</p>
@@ -390,8 +390,9 @@ textarea{width:100%;box-sizing:border-box;min-height:190px;font:13px/1.45 var(--
         <p>Bước 1. Lấy mưa tại cửa khe của năm trận có ngày xảy ra: R24 là mưa 24 giờ của ngày xảy ra, A15 là tổng mưa 15 ngày trước đó. Trà Leng dùng số đo tại trạm Trà Leng; bốn trận còn lại nội suy từ các trạm đo mưa tự động gần nhất.</p>
         <p>Bước 2. Chọn dạng ngưỡng R24 + b × A15 ≥ T, vì năm trận không cùng vượt một mức mưa 24 giờ nào đủ cao: Thái Chấn Sơn chỉ có 172 mm trong 24 giờ nhưng 691 mm trong 15 ngày trước, còn Sơn Trà có 459 mm trong 24 giờ.</p>
         <p>Bước 3. Thử hệ số b từ 0 đến 1,0 và mức sàn R24 bằng 50, 100, 150 mm. Với mỗi phương án, T là giá trị lớn nhất mà cả năm trận vẫn đạt, rồi đếm số ngày mỗi khe vượt ngưỡng trên chuỗi mưa trạm 2021 – 01/2026. Với sàn 150 mm, số ngày cảnh báo gần như không đổi khi b từ 0,5 đến 1,0 (0,79 đến 0,85 ngày mỗi khe mỗi năm) và cao hơn rõ khi b nhỏ hơn 0,4; b = 0,5 được chọn trong vùng phẳng đó.</p>
-        <p>Bước 4. Với b = 0,5, trận thấp nhất là Thái Chấn Sơn (517,9 mm), nên T lấy tròn xuống 515 mm. Mức sàn 150 mm thấp hơn R24 nhỏ nhất của năm trận (172 mm).</p>
-        <p>Giới hạn: ngưỡng dựa trên năm trận, bốn trận thuộc mùa mưa 2025; chưa có trận độc lập để kiểm định; chưa xét cường độ mưa giờ.</p>
+        <p>Bước 4. Với b = 0,5, trận thấp nhất là Thái Chấn Sơn (517,9 mm), nên T lấy tròn xuống 515 mm cho khe suối cấp nguy cơ cao và rất cao (Thái Chấn Sơn, Trà Leng, Trà Giác). Hai trận ở khe suối cấp nguy cơ thấp là Sơn Trà (625,7 mm) và Trà Giang (796,0 mm), nên T của nhóm cấp rất thấp đến trung bình lấy 620 mm. Mức sàn R24 lấy 170 mm, thấp hơn R24 nhỏ nhất của năm trận (172 mm).</p>
+        <p>Bước 5. Thêm điều kiện mưa tích lũy cả giai đoạn. Tại ngày xảy ra, mưa 60 ngày của bốn trận có chuỗi mưa là 1.437, 1.450, 1.485 và 1.859 mm, nên lấy mức 1.400 mm. Với ba điều kiện, số ngày vượt ngưỡng giảm từ 0,84 xuống 0,39 ngày mỗi khe suối mỗi năm và bốn trận vẫn đạt. Trận Trà Leng 2020 nằm ngoài chuỗi nên chưa kiểm tra được điều kiện 60 ngày.</p>
+        <p>Giới hạn: ngưỡng dựa trên năm trận, bốn trận thuộc mùa mưa 2025; mức 620 mm chỉ dựa vào trận Sơn Trà; mức 1.400 mm lấy theo trận thấp nhất trong bốn trận; chưa xét cường độ mưa giờ.</p>
       </div>
     </div>
     </div>
@@ -406,7 +407,7 @@ textarea{width:100%;box-sizing:border-box;min-height:190px;font:13px/1.45 var(--
       </tbody></table></div>
       <div class="note" style="margin-top:8px">
         <p>Kiểm tra độc lập năm 2026 (mưa 3 giờ của 86 trạm, 02 đến 11/2026, không dùng để lập ngưỡng): ngưỡng bị vượt trong 5 đợt mưa, ở 7,4 % số khe suối. Trong đợt 11/11/2026 ngưỡng bị vượt ở 91 % số khe suối của xã Trà Leng và 79 % của xã Trà Giáp, từ 1 giờ sáng 11/11; báo chí ghi nhận sạt lở nhiều điểm ở hai xã này từ đêm 10/11 đến sáng 11/11 và không ghi nhận lũ bùn đá. Xã Nam Trà My có sạt lở nhưng chỉ 2 % số khe suối vượt ngưỡng. Vượt ngưỡng vì vậy là điều kiện cần, chưa phải điều kiện đủ để có lũ bùn đá. <button class="see" data-ev="e6" data-xa="Xã Trà Leng">Xem đợt 11/11/2026 trên bản đồ</button></p>
-        <p>Ngưỡng mưa lũ bùn đá có dạng R24 + 0,5 × A15 ≥ 515 mm kèm điều kiện R24 ≥ 150 mm, trong đó R24 là mưa 24 giờ và A15 là mưa 15 ngày trước tại cửa khe. Ngưỡng được hiệu chỉnh để cả năm sự kiện có ngày xảy ra đều đạt cấp 3 trở lên; Trà Leng (mưa đo tại trạm Trà Leng) và Thái Chấn Sơn nằm sát ngưỡng. Cấp 4 gán cho khe đạt ngưỡng có cấp nguy cơ cao, rất cao, hoặc khi tỷ số từ 1,3.</p>
+        <p>Ngưỡng mưa lũ bùn đá từ ngày 30/11/2026 gồm ba điều kiện: mưa 60 ngày ≥ 1.400 mm; R24 + 0,5 × A15 ≥ 515 mm (khe suối cấp nguy cơ 4, 5) hoặc 620 mm (cấp 1 đến 3); R24 ≥ 170 mm. Các số liệu tần suất và kiểm tra năm 2026 bên dưới được tính với công thức trước đó (R24 + 0,5 × A15 ≥ 515 mm và R24 ≥ 150 mm cho mọi khe suối); với công thức mới, số ngày vượt ngưỡng trên chuỗi 2021 đến 01/2026 là 0,39 ngày mỗi khe suối mỗi năm, so với 0,84.</p>
         <p>Cái giá của ngưỡng này, tính trên chuỗi mưa trạm 2021 – 01/2026: mỗi khe đạt cấp 3 trở lên trung bình 0,84 ngày mỗi năm, và mỗi năm có khoảng 10 ngày có ít nhất một khe đạt cấp 3. Trong đợt mưa cuối tháng 10/2025, hơn một nửa số khe của thành phố cùng đạt ngưỡng.</p>
         <p>Năm sự kiện vừa dùng để hiệu chỉnh vừa để đối chiếu nên đây chưa phải kiểm định độc lập. Khi bỏ lần lượt từng sự kiện và hiệu chỉnh lại, bốn trong năm sự kiện bị bỏ vẫn đạt ngưỡng; trận thấp nhất (Thái Chấn Sơn) chỉ đạt tỷ số 0,99, tức bị bỏ sót. Trong 5,08 năm có 31 đợt mưa đạt ngưỡng ở ít nhất một khe, 3 đợt trong đó có trận lũ bùn đá được ghi nhận; các đợt còn lại chưa có số liệu điều tra để kết luận. Nếu tăng ngưỡng 5 % (540 mm) thì chỉ còn 3 trong 5 trận đạt. Ngưỡng theo Quyết định 18/2021/QĐ-TTg (cột cuối) là ngưỡng chung cho lũ quét, sạt lở đất, chỉ để tham khảo.</p>
       </div>
@@ -429,7 +430,7 @@ textarea{width:100%;box-sizing:border-box;min-height:190px;font:13px/1.45 var(--
 (function(){
 const $=id=>document.getElementById(id);
 const WM=[[0,0,0,0],[0,0,0,1],[0,0,1,2],[0,1,2,3],[0,1,3,4],[0,2,3,4]];
-const LB={b:0.5,T:515,rmin:150};const TLI=7973;
+const LB={b:0.5,T:515,T2:620,rmin:170,a60:1400};const TLI=7973;
 const LV=['Không cảnh báo','Theo dõi','Cảnh báo','Nguy hiểm','Rất nguy hiểm'];
 const ACT=['','Cập nhật mưa, thông tin cho thôn bản','Kiểm tra khe, sẵn sàng sơ tán','Sơ tán dân trong vùng ảnh hưởng','Sơ tán bắt buộc, cấm lưu thông qua vùng ảnh hưởng'];
 const HZ=['','Rất thấp','Thấp','Trung bình','Cao','Rất cao'];
@@ -543,21 +544,21 @@ const SATC={};
 async function satYear(y){if(y in SATC)return SATC[y];try{const r=await fetch('sat/'+y+'.json');SATC[y]=r.ok?await r.json():null}catch(e){SATC[y]=null}return SATC[y]}
 async function satFor(d){
   const y=+d.slice(0,4),A=await satYear(y);if(!A||!A.days||!A.days[d])return null;
-  const P=d.slice(5)<'01-17'?await satYear(y-1):null,n=A.nx*A.ny,a15=new Array(n).fill(0),t=Date.parse(d);let have=0;
-  for(let k=1;k<=15;k++){const dk=new Date(t-k*864e5).toISOString().slice(0,10),src=(+dk.slice(0,4)===y)?A:P,v=src&&src.days?src.days[dk]:null;if(!v)continue;have++;for(let q=0;q<n;q++)a15[q]+=v[q]}
-  return {x0:A.x0,y0:A.y0,d:A.d,nx:A.nx,ny:A.ny,r24:A.days[d].map(v=>v/10),a15:a15.map(v=>v/10),cf:true,name:'vệ tinh GSMaP',have}
+  const P=d.slice(5)<'03-02'?await satYear(y-1):null,n=A.nx*A.ny,a15=new Array(n).fill(0),a60=A.days[d].slice(),t=Date.parse(d);let have=0,h60=1;
+  for(let k=1;k<=59;k++){const dk=new Date(t-k*864e5).toISOString().slice(0,10),src=(+dk.slice(0,4)===y)?A:P,v=src&&src.days?src.days[dk]:null;if(!v)continue;h60++;for(let q=0;q<n;q++)a60[q]+=v[q];if(k<=15){have++;for(let q=0;q<n;q++)a15[q]+=v[q]}}
+  return {x0:A.x0,y0:A.y0,d:A.d,nx:A.nx,ny:A.ny,r24:A.days[d].map(v=>v/10),a15:a15.map(v=>v/10),a60:h60>=55?a60.map(v=>v/10):null,cf:true,name:'vệ tinh GSMaP',have}
 }
 async function pickDate(d){
   if(!d||!B)return;const say=t=>showMsg('dateMsg',t);
   say('Đang nạp số liệu mưa…');
   if(!HIST){try{HIST=await fetch('hist.json').then(x=>x.json())}catch(e){HIST={start:'9999-01-01',n:0,ids:[],r:[]}}}
-  const j=Math.round((Date.parse(d)-Date.parse(HIST.start))/864e5);let g={},k=0;const hh=+$('selHour').value;let tm='19:00',lab3='';
+  const j=Math.round((Date.parse(d)-Date.parse(HIST.start))/864e5);let g={},k=0;const hh=+$('selHour').value;const HX={};HIST.ids.forEach((id,q)=>HX[id]=q);const d60=(id,r)=>{const a=HIST.r[HX[id]];if(!a||j<59)return null;let s=0;for(let p=j-59;p<j;p++)s+=(a[p]||0);return s/10+r};let tm='19:00',lab3='';
   if(d>='2026-02-01'&&TAB!=='mua-ve-tinh'){
     if(!ST3){try{ST3=await fetch('st3h.json').then(x=>x.json())}catch(e){ST3={n:0,ids:[],r:[],t0:'9999-01-01T00:00'}}}
     const i=Math.round((Date.parse(d+'T'+String(hh).padStart(2,'0')+':00:00Z')-Date.parse(ST3.t0+':00Z'))/108e5);
-    if(i>=7&&i<ST3.n){ST3.ids.forEach((id,q)=>{const a=ST3.r[q];let r=0,s=0;for(let p=i-7;p<=i;p++)r+=a[p];for(let p=Math.max(i-127,0);p<i-7;p++)s+=a[p];g[id]=[r/10,s/10];k++});tm=String(hh).padStart(2,'0')+':00';lab3=' (trạm 3 giờ)'}
+    if(i>=7&&i<ST3.n){ST3.ids.forEach((id,q)=>{const a=ST3.r[q];let r=0,s=0;for(let p=i-7;p<=i;p++)r+=a[p];for(let p=Math.max(i-127,0);p<i-7;p++)s+=a[p];let c=null;if(i>=479){c=0;for(let p=i-479;p<=i;p++)c+=a[p];c/=10}else c=d60(id,r/10);g[id]=[r/10,s/10,c];k++});tm=String(hh).padStart(2,'0')+':00';lab3=' (trạm 3 giờ)'}
   }
-  if(!k&&j>=0&&j<HIST.n)HIST.ids.forEach((id,q)=>{const a=HIST.r[q],v=a[j];if(v==null)return;let s=0;for(let p=Math.max(j-15,0);p<j;p++)s+=(a[p]||0);g[id]=[v/10,s/10];k++});
+  if(!k&&j>=0&&j<HIST.n)HIST.ids.forEach((id,q)=>{const a=HIST.r[q],v=a[j];if(v==null)return;let s=0;for(let p=Math.max(j-15,0);p<j;p++)s+=(a[p]||0);g[id]=[v/10,s/10,d60(id,v/10)];k++});
   const S=await satFor(d);
   if(!k&&!S){say('Ngày '+dmy(d)+' chưa có số liệu mưa trạm và mưa vệ tinh.');return}
   if(TAB==='mua-ve-tinh'&&!S){say('Ngày '+dmy(d)+' chưa có mưa vệ tinh GSMaP.');return}
@@ -572,7 +573,7 @@ async function loadForecast(){
   const note=$('fcNote');
   try{FC=await fetch('forecast.json').then(x=>x.ok?x.json():null)}catch(e){FC=null}
   if(!FC||!FC.days||!FC.days.length){note.textContent='Chưa có tệp mưa dự báo.';$('fcDays').innerHTML='<p class="empty">Chưa có tệp mưa dự báo.</p>';return}
-  FCSET=FC.days.map(d=>({date:d.date,time:'19:00',label:'dự báo Open-Meteo',source:'grid',forecast:true,gauges:{},sat:{x0:FC.x0,y0:FC.y0,d:FC.d,nx:FC.nx,ny:FC.ny,r24:d.r24,a15:d.a15,cf:false,name:'mô hình Open-Meteo'}}));
+  FCSET=FC.days.map(d=>({date:d.date,time:'19:00',label:'dự báo Open-Meteo',source:'grid',forecast:true,gauges:{},sat:{x0:FC.x0,y0:FC.y0,d:FC.d,nx:FC.nx,ny:FC.ny,r24:d.r24,a15:d.a15,a60:d.a60||null,cf:false,name:'mô hình Open-Meteo'}}));
   const sd=$('selData');FCSET.forEach((D,k)=>{let o=sd.querySelector('option[value="fc'+k+'"]');if(!o){o=document.createElement('option');o.value='fc'+k;sd.appendChild(o)}o.textContent='fc '+D.date});
   note.textContent='Mưa dự báo của mô hình thời tiết (Open-Meteo), lấy lúc '+FC.made+'. Số liệu mô hình chưa được kiểm định với trạm trong chuyên đề; chỉ dùng để định hướng. Ô ghi cấp cảnh báo cao nhất trong xã và số khe từ cấp 3. Bấm vào ngày để xem trên bản đồ.';
   if(FC.hours){$('inHour').max=FC.hours.n-1;setHour(hourIdx(FCSET[0].date),false)}
@@ -600,21 +601,21 @@ function compute(D0){
   const D=D0||dataset(),C=B.catch,n=C.n,NK=C.nk||8,rule=$('selRule').value,thr=rule==='lbd'?0:+rule,G=B.gauges;const qv=new Float32Array(n);
   const mode=D.forecast?'mix':(TAB==='mua-ve-tinh'?'sat':$('selSrc').value),S=mode==='gauge'?null:D.sat;
   const gr=G.map(g=>mode!=='sat'&&D.gauges&&D.gauges[g.id]?D.gauges[g.id]:null);
-  const r24=new Float32Array(n),a15=new Float32Array(n),lv=new Int8Array(n),src=new Int8Array(n),rl=new Int8Array(n);
+  const r24=new Float32Array(n),a15=new Float32Array(n),a60=new Float32Array(n).fill(NaN),lv=new Int8Array(n),src=new Int8Array(n),rl=new Int8Array(n);
   const cnt=[0,0,0,0,0];let nod=0,nsat=0;
   for(let i=0;i<n;i++){
-    let sw=0,s1=0,s2=0,k=0;
-    for(let q=0;q<NK&&k<6;q++){const gi=C.nb[i*NK+q],v=gr[gi];if(!v)continue;const d=Math.max(C.dn[i*NK+q],500),w=1/(d*d);sw+=w;s1+=w*v[0];s2+=w*v[1];k++}
-    if(k>0){r24[i]=s1/sw;a15[i]=s2/sw;src[i]=1}
+    let sw=0,s1=0,s2=0,s3=0,k=0,c60=true;
+    for(let q=0;q<NK&&k<6;q++){const gi=C.nb[i*NK+q],v=gr[gi];if(!v)continue;const d=Math.max(C.dn[i*NK+q],500),w=1/(d*d);sw+=w;s1+=w*v[0];s2+=w*v[1];if(v[2]==null)c60=false;else s3+=w*v[2];k++}
+    if(k>0){r24[i]=s1/sw;a15[i]=s2/sw;if(c60)a60[i]=s3/sw;src[i]=1}
     else{const cf=(S&&S.cf===false)?1:(S&&S.k?S.k:(C.z[i]<50?1.23:(C.z[i]<300?1.64:1.76)));const a=satAt(S,C.lon[i],C.lat[i],'r24');
       if(a==null){lv[i]=-1;rl[i]=-1;nod++;continue}
-      r24[i]=a*cf;const b=satAt(S,C.lon[i],C.lat[i],'a15');a15[i]=(b==null?0:b)*((S&&S.cf===false)?1:(S&&S.k?S.k:1.15));src[i]=2;nsat++}
-    if(rule==='lbd'){let q=(r24[i]+LB.b*a15[i])/LB.T;if(r24[i]<LB.rmin)q=Math.min(q,0.79);qv[i]=q;const m=q<0.6?0:(q<0.8?1:(q<1?2:3));rl[i]=m;lv[i]=(q>=1&&(C.hz[i]>=4||q>=1.3))?4:m;cnt[lv[i]]++;continue}
+      r24[i]=a*cf;const b=satAt(S,C.lon[i],C.lat[i],'a15');a15[i]=(b==null?0:b)*((S&&S.cf===false)?1:(S&&S.k?S.k:1.15));if(S&&S.a60){const c=satAt(S,C.lon[i],C.lat[i],'a60');if(c!=null)a60[i]=c*((S.cf===false)?1:(S.k?S.k:1.15))}src[i]=2;nsat++}
+    if(rule==='lbd'){let q=(r24[i]+LB.b*a15[i])/(C.hz[i]>=4?LB.T:LB.T2);if(r24[i]<LB.rmin)q=Math.min(q,0.79);if(a60[i]<LB.a60)q=Math.min(q,0.99);qv[i]=q;const m=q<0.6?0:(q<0.8?1:(q<1?2:3));rl[i]=m;lv[i]=q>=1.15?4:m;cnt[lv[i]]++;continue}
     let m=r24[i]<100?0:(r24[i]<200?1:(r24[i]<400?2:3));
     if(thr>0&&a15[i]>=thr&&r24[i]>=50)m=Math.min(m+1,3);
     rl[i]=m;lv[i]=WM[C.hz[i]][m];cnt[lv[i]]++;
   }
-  return {D,r24,a15,lv,rl,src,cnt,nod,nsat,qv,rule,ng:gr.filter(Boolean).length};
+  return {D,r24,a15,a60,lv,rl,src,cnt,nod,nsat,qv,rule,ng:gr.filter(Boolean).length};
 }
 async function ensureGrid(){
   const D=res.D,per=$('selPer').value,sv=$('selData').value,isH=per[0]==='h',N=+per.slice(1),key=[sv,D.date,per,isH?HOUR:0].join('|');
@@ -735,7 +736,7 @@ function banner(){
     d.title='Cấp '+l+': '+LV[l]+(l?'. '+ACT[l]:'');d.innerHTML='<div class="n">'+fmt(res.cnt[l])+'</div><div class="t">Cấp '+l+'</div>';t.appendChild(d)}
   let mx=0;for(let i=0;i<res.r24.length;i++)if(res.lv[i]>=0&&res.r24[i]>mx)mx=res.r24[i];res.mx=mx;
   $('status').innerHTML='Mưa 24 giờ lớn nhất tại cửa khe <b>'+fmt(mx)+' mm</b>. '+res.ng+' / '+B.gauges.length+' trạm có số liệu'+(res.nsat?', '+fmt(res.nsat)+' khe dùng mưa '+gridName(D):'')+(res.nod?', '+fmt(res.nod)+' khe chưa có mưa':'')+'.';
-  const rs=$('selRule').value;$('optSum').textContent=(rs==='lbd'?'ngưỡng lũ bùn đá hiệu chỉnh (R24 + 0,5 × A15 ≥ 515 mm, R24 ≥ 150 mm)':'tham khảo QĐ 18/2021'+(+rs?', nâng cấp khi mưa 15 ngày trước ≥ '+rs+' mm':''))+'; '+$('selSrc').selectedOptions[0].textContent.toLowerCase();
+  const rs=$('selRule').value;$('optSum').textContent=(rs==='lbd'?'ngưỡng lũ bùn đá (mưa 60 ngày ≥ 1.400 mm; R24 + 0,5 × A15 ≥ 515 mm (khe suối cấp nguy cơ 4, 5) hoặc 620 mm (cấp 1 đến 3); R24 ≥ 170 mm)':'tham khảo QĐ 18/2021'+(+rs?', nâng cấp khi mưa 15 ngày trước ≥ '+rs+' mm':''))+'; '+$('selSrc').selectedOptions[0].textContent.toLowerCase();
 }
 function legend(){
   const layer=$('selLayer').value,vm=$('selView').value,L=$('legend');let h='';
@@ -795,7 +796,7 @@ function info(){
     h+='<h3>Mưa và ngưỡng</h3>';
     if(res.rule==='lbd'){const q=res.qv[i],P=v=>(Math.min(v,1.5)/1.5*100).toFixed(1)+'%';
       h+='<div class="meter" style="--c:var(--lv'+res.rl[i]+')" role="img" aria-label="Tỷ số so với ngưỡng '+fmt(q,2)+'"><div class="f" style="width:'+P(q)+'"></div><div class="m" style="left:'+P(0.6)+'"><span>0,6</span></div><div class="m" style="left:'+P(0.8)+'"><span>0,8</span></div><div class="m" style="left:'+P(1)+'"><span>ngưỡng 1,0</span></div></div>'}
-    h+='<dl class="kv"><dt>Mưa 24 giờ (R24)</dt><dd>'+fmt(res.r24[i])+' mm'+(res.src[i]===2?' ('+gridName(res.D)+')':'')+'</dd><dt>Mưa 15 ngày trước (A15)</dt><dd>'+fmt(res.a15[i])+' mm</dd>'+(res.rule==='lbd'?'<dt>R24 + 0,5 × A15</dt><dd>'+fmt(res.r24[i]+LB.b*res.a15[i])+' mm, bằng '+fmt(res.qv[i],2)+' lần ngưỡng'+(res.r24[i]<LB.rmin?' (R24 dưới 150 mm nên chưa đạt)':'')+'</dd>':'<dt>Cấp mưa</dt><dd>M'+res.rl[i]+'</dd>')+'<dt>Trạm gần nhất có số liệu</dt><dd>'+(near||'không có')+'</dd></dl>'}
+    h+='<dl class="kv"><dt>Mưa 24 giờ (R24)</dt><dd>'+fmt(res.r24[i])+' mm'+(res.src[i]===2?' ('+gridName(res.D)+')':'')+'</dd><dt>Mưa 15 ngày trước (A15)</dt><dd>'+fmt(res.a15[i])+' mm</dd>'+(res.rule==='lbd'?'<dt>Mưa 60 ngày (A60)</dt><dd>'+(isNaN(res.a60[i])?'chưa có số liệu, bỏ qua điều kiện này':fmt(res.a60[i])+' mm'+(res.a60[i]<LB.a60?' (dưới 1.400 mm nên chưa đạt)':''))+'</dd><dt>R24 + 0,5 × A15</dt><dd>'+fmt(res.r24[i]+LB.b*res.a15[i])+' mm; mức kích hoạt của khe suối này '+(C.hz[i]>=4?LB.T:LB.T2)+' mm; tỷ số '+fmt(res.qv[i],2)+(res.r24[i]<LB.rmin?' (R24 dưới 170 mm nên chưa đạt)':'')+'</dd>':'<dt>Cấp mưa</dt><dd>M'+res.rl[i]+'</dd>')+'<dt>Trạm gần nhất có số liệu</dt><dd>'+(near||'không có')+'</dd></dl>'}
   h+='<h3>Đặc trưng khe</h3><dl class="kv"><dt>Cấp nguy cơ</dt><dd>'+HZ[C.hz[i]]+'</dd><dt>Diện tích lưu vực</dt><dd>'+fmt(C.A[i],2)+' km²</dd><dt>Hệ số Melton</dt><dd>'+fmt(C.R[i],2)+'</dd><dt>Cửa khe</dt><dd>'+C.lat[i].toFixed(4)+'° B, '+C.lon[i].toFixed(4)+'° Đ, cao '+C.z[i]+' m</dd></dl>';
   if(C.Qp)h+='<h3>Ước tính lũ bùn đá</h3><dl class="kv"><dt>Thể tích</dt><dd>'+fmt(C.V[i])+' m³</dd><dt>Lưu lượng đỉnh</dt><dd>'+fmt(C.Qp[i])+' m³/s</dd><dt>Quãng đường chảy</dt><dd>'+fmt(C.L[i])+' m, vượt cửa khe '+fmt(C.Lr[i])+' m</dd><dt>Trong vùng ảnh hưởng</dt><dd>'+(C.bu[i]?fmt(C.bu[i])+' m² đất xây dựng':'không có đất xây dựng')+(C.rd[i]?', có đường':'')+'</dd></dl>';
   $('info').innerHTML=h;
@@ -811,7 +812,7 @@ function message(){
   if(res.cnt[3])L.push('Cấp 3, nguy hiểm ('+res.cnt[3]+' khe): '+list(1)+'. '+ACT[3]+'.');
   if(res.cnt[2])L.push('Cấp 2, cảnh báo ('+res.cnt[2]+' khe): '+list(0)+'. '+ACT[2]+'.');
   if(!res.cnt[2]&&!res.cnt[3]&&!res.cnt[4])L.push('Chưa có khe nào từ cấp 2 trở lên.'+(res.cnt[1]?' Cấp 1, theo dõi: '+res.cnt[1]+' khe.':''));
-  L.push('Quy tắc: '+(rs==='lbd'?'ngưỡng mưa lũ bùn đá hiệu chỉnh từ 5 sự kiện, R24 + 0,5 × A15 ≥ 515 mm và R24 ≥ 150 mm':rule?'cấp mưa 24 giờ, nâng một cấp khi mưa 15 ngày trước từ '+rule+' mm':'cấp mưa 24 giờ theo Quyết định 18/2021/QĐ-TTg')+'.');
+  L.push('Quy tắc: '+(rs==='lbd'?'ngưỡng mưa lũ bùn đá, mưa 60 ngày ≥ 1.400 mm; R24 + 0,5 × A15 ≥ 515 mm (khe suối cấp nguy cơ 4, 5) hoặc 620 mm (cấp 1 đến 3); R24 ≥ 170 mm':rule?'cấp mưa 24 giờ, nâng một cấp khi mưa 15 ngày trước từ '+rule+' mm':'cấp mưa 24 giờ theo Quyết định 18/2021/QĐ-TTg')+'.');
   L.push('Bản đồ: '+location.href.split('#')[0]);
   L.push('Thông tin thử nghiệm phục vụ nghiên cứu, không thay bản tin chính thức của cơ quan khí tượng thủy văn và phòng chống thiên tai.');
   $('msg').value=L.join('\n');
@@ -841,7 +842,7 @@ async function satChart(){
   days.forEach((d,k)=>{const v=V[k],x=l+k*pw;
     if(v)s+='<g class="b'+(d===cur?' on':'')+'" data-d="'+d+'" tabindex="0"><title>'+dmy(d)+': lớn nhất '+fmt(v[0])+' mm, trung bình '+fmt(v[1])+' mm</title><rect x="'+x+'" y="'+t+'" width="'+pw+'" height="'+(H-t-b)+'" fill="transparent"/><rect class="mx" x="'+(x+pw*0.12)+'" y="'+py(v[0])+'" width="'+(pw*0.76)+'" height="'+(py(0)-py(v[0]))+'"/><rect class="mn" x="'+(x+pw*0.3)+'" y="'+py(v[1])+'" width="'+(pw*0.4)+'" height="'+(py(0)-py(v[1]))+'"/></g>';
     if(k%5===4||k===0)s+='<text x="'+(x+pw/2)+'" y="'+(H-10)+'" text-anchor="middle">'+dmy(d).slice(0,5)+'</text>'});
-  s+='<line class="ref" x1="'+l+'" x2="'+(W-r)+'" y1="'+py(150)+'" y2="'+py(150)+'"/><text class="reft" x="'+(W-r-4)+'" y="'+(py(150)-4)+'" text-anchor="end">R24 = 150 mm (điều kiện tối thiểu của ngưỡng)</text></svg>';
+  s+='<line class="ref" x1="'+l+'" x2="'+(W-r)+'" y1="'+py(170)+'" y2="'+py(170)+'"/><text class="reft" x="'+(W-r-4)+'" y="'+(py(170)-4)+'" text-anchor="end">R24 = 170 mm (điều kiện tối thiểu của ngưỡng)</text></svg>';
   box.innerHTML=s;
   box.querySelectorAll('g.b').forEach(g=>{const go=()=>pickDate(g.dataset.d);g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter')go()})});
 }
