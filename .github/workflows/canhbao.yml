@@ -52,7 +52,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gee docs/rain.json docs/status.json docs/st3h.json docs/hist.json docs/gauges_latest.json docs/sat docs/forecast.json docs/data
+          git add -A docs gee
           git diff --cached --quiet || git commit -m "Cập nhật mưa và cấp cảnh báo"
           git push
       - uses: actions/upload-artifact@v4
