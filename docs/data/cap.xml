@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
-  <identifier>LBD-DaNang-202612051705</identifier>
+  <identifier>LBD-DaNang-202612051805</identifier>
   <sender>nghien-cuu-luan-an</sender>
-  <sent>2026-12-05T17:05:32+07:00</sent>
+  <sent>2026-12-05T18:05:23+07:00</sent>
   <status>Test</status>
   <msgType>Alert</msgType>
   <scope>Public</scope>
@@ -13,7 +13,7 @@
     <urgency>Future</urgency>
     <severity>Minor</severity>
     <certainty>Possible</certainty>
-    <expires>2026-12-06T17:05:32+07:00</expires>
+    <expires>2026-12-06T18:05:23+07:00</expires>
     <senderName>Sản phẩm nghiên cứu thử nghiệm, không phải bản tin chính thức</senderName>
     <headline>Cảnh báo lũ bùn đá theo khe suối, TP Đà Nẵng: cấp 1</headline>
     <description>Cấp cảnh báo cao nhất: 1 (Theo dõi). Số khe cấp 4: 0; cấp 3: 0; cấp 2: 0. Mưa 24 giờ lớn nhất tại cửa khe: 5 mm. Nguồn mưa: mô hình Open-Meteo.</description>
