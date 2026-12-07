@@ -896,12 +896,11 @@ init();
   <form method="dialog" style="margin:0">
     <div style="background:#1F3A6E;color:#fff;padding:12px 16px;border-radius:11px 11px 0 0;font-weight:700">Góp ý cho WebGIS cảnh báo lũ bùn đá</div>
     <div style="padding:14px 16px;display:grid;gap:10px">
-      <p style="margin:0;font-size:14px;color:#4A5A70">Góp ý được ghi kèm nội dung đang xem trên bản đồ để nghiên cứu sinh biết ý kiến nói về ngày nào, khe suối nào.</p>
+      <p style="margin:0;font-size:14px;color:#4A5A70">Ghi lại ý kiến trong lúc xem. Ghi chú tự kèm nội dung đang xem trên bản đồ; bấm Sao chép hoặc Tải tệp góp ý để lưu lại.</p>
       <label style="font-size:14px">Họ tên, đơn vị (không bắt buộc)<input id="gyTen" type="text" style="width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid #C9DBF2;border-radius:8px;font:inherit"></label>
       <label style="font-size:14px">Nội dung góp ý<textarea id="gyND" rows="6" style="width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid #C9DBF2;border-radius:8px;font:inherit"></textarea></label>
       <div id="gyCtx" style="font-size:13px;color:#4A5A70;background:#F5F9FE;border:1px solid #C9DBF2;border-radius:8px;padding:8px;white-space:pre-wrap"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
-        <button type="button" id="gyGui" style="padding:8px 14px;border-radius:8px;border:0;background:#2F6FCE;color:#fff;font:inherit;font-weight:600;cursor:pointer">Gửi góp ý</button>
         <button type="button" id="gyCopy" style="padding:8px 14px;border-radius:8px;border:1px solid #C9DBF2;background:#fff;color:#1F3A6E;font:inherit;cursor:pointer">Sao chép</button>
         <button type="button" id="gyTai" style="padding:8px 14px;border-radius:8px;border:1px solid #C9DBF2;background:#fff;color:#1F3A6E;font:inherit;cursor:pointer">Tải tệp góp ý</button>
         <button value="x" style="padding:8px 14px;border-radius:8px;border:1px solid #C9DBF2;background:#fff;color:#4A5A70;font:inherit;cursor:pointer">Đóng</button>
@@ -912,8 +911,6 @@ init();
 </dialog>
 <script>
 (function(){
-  // Nơi nhận góp ý: điền đường dẫn biểu mẫu (ví dụ Google Form) hoặc địa chỉ thư. Để trống thì người góp ý sao chép hoặc tải tệp rồi gửi cho nghiên cứu sinh.
-  var NOI_NHAN={bieu_mau:'',thu:''};
   var $=function(i){return document.getElementById(i)},d=$('dlgGopY');if(!d||!$('btnGopY'))return;
   function txt(i){var e=$(i);return e?e.textContent.replace(/\s+/g,' ').trim():''}
   function ngucanh(){var t=document.querySelector('[role=tab][aria-selected=true]');
@@ -923,10 +920,6 @@ init();
   $('btnGopY').addEventListener('click',function(){$('gyCtx').textContent=ngucanh();bao('');if(d.showModal)d.showModal();else d.setAttribute('open','')});
   $('gyCopy').addEventListener('click',function(){var v=noidung();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(function(){bao('Đã sao chép. Dán vào thư hoặc tin nhắn gửi nghiên cứu sinh.')},function(){bao('Không sao chép được, hãy dùng nút Tải tệp góp ý.')})}else bao('Trình duyệt không cho sao chép, hãy dùng nút Tải tệp góp ý.')});
   $('gyTai').addEventListener('click',function(){var b=new Blob([noidung()],{type:'text/plain;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='GopY_WebGIS_LBD.txt';document.body.appendChild(a);a.click();a.remove();bao('Đã tải tệp GopY_WebGIS_LBD.txt.')});
-  $('gyGui').addEventListener('click',function(){if(!$('gyND').value.trim()){bao('Chưa có nội dung góp ý.');return}
-    if(NOI_NHAN.bieu_mau){window.open(NOI_NHAN.bieu_mau,'_blank','noopener');bao('Đã mở biểu mẫu. Dán nội dung đã sao chép vào biểu mẫu.');if(navigator.clipboard)navigator.clipboard.writeText(noidung())}
-    else if(NOI_NHAN.thu){location.href='mailto:'+NOI_NHAN.thu+'?subject='+encodeURIComponent('Góp ý WebGIS cảnh báo lũ bùn đá')+'&body='+encodeURIComponent(noidung())}
-    else bao('Trang chưa khai báo nơi nhận góp ý. Hãy bấm Sao chép hoặc Tải tệp góp ý rồi gửi cho nghiên cứu sinh.')});
 })();
 </script>
 
