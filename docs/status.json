@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-09 08:33",
- "rain_time": "2026-12-09 08:00",
+ "updated": "2026-12-09 10:29",
+ "rain_time": "2026-12-09 10:00",
  "source": "mô hình Open-Meteo",
  "counts": [
   9068,
@@ -10,7 +10,7 @@
   0
  ],
  "max_level": 1,
- "max_r24": 9.6,
+ "max_r24": 9.9,
  "n_grid": 9238,
  "n_nodata": 0,
  "notes": [],
